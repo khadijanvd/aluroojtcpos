@@ -1,0 +1,30 @@
+[11-Jun-2024 11:08:07 UTC] PHP Warning:  require(/home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/../symfony/polyfill-php83/bootstrap.php): Failed to open stream: No such file or directory in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/autoload_real.php on line 55
+[11-Jun-2024 11:08:07 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/../symfony/polyfill-php83/bootstrap.php' (include_path='.:/opt/cpanel/ea-php81/root/usr/share/pear') in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/autoload_real.php:55
+Stack trace:
+#0 /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/autoload_real.php(38): composerRequirec24849ce517e595851d0c0a3e2c94573('662a729f963d39a...', '/home2/aluroojt...')
+#1 /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/autoload.php(25): ComposerAutoloaderInitc24849ce517e595851d0c0a3e2c94573::getLoader()
+#2 /home2/aluroojtc/public_html/pos.aluroojtc.com/public/index.php(34): require('/home2/aluroojt...')
+#3 {main}
+  thrown in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/autoload_real.php on line 55
+[11-Jun-2024 11:08:25 UTC] PHP Warning:  require(/home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/../symfony/polyfill-php83/bootstrap.php): Failed to open stream: No such file or directory in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/autoload_real.php on line 55
+[11-Jun-2024 11:08:25 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/../symfony/polyfill-php83/bootstrap.php' (include_path='.:/opt/cpanel/ea-php81/root/usr/share/pear') in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/autoload_real.php:55
+Stack trace:
+#0 /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/autoload_real.php(38): composerRequirec24849ce517e595851d0c0a3e2c94573('662a729f963d39a...', '/home2/aluroojt...')
+#1 /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/autoload.php(25): ComposerAutoloaderInitc24849ce517e595851d0c0a3e2c94573::getLoader()
+#2 /home2/aluroojtc/public_html/pos.aluroojtc.com/public/index.php(34): require('/home2/aluroojt...')
+#3 {main}
+  thrown in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/autoload_real.php on line 55
+[11-Jun-2024 11:09:07 UTC] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 7.4.33. in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/platform_check.php on line 24
+[11-Jun-2024 11:09:25 UTC] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 7.4.33. in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/platform_check.php on line 24
+[11-Jun-2024 11:09:57 UTC] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 7.4.33. in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/platform_check.php on line 24
+[11-Jun-2024 11:10:12 UTC] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 7.4.33. in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/platform_check.php on line 24
+[11-Jun-2024 11:10:25 UTC] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 7.4.33. in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/platform_check.php on line 24
+[18-Jul-2024 09:16:47 UTC] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 7.4.33. in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/platform_check.php on line 24
+[18-Jul-2024 09:16:56 UTC] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 7.4.33. in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/platform_check.php on line 24
+[18-Jul-2024 09:17:08 UTC] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 7.4.33. in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/platform_check.php on line 24
+[18-Jul-2024 09:17:18 UTC] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 7.4.33. in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/platform_check.php on line 24
+[18-Jul-2024 09:17:20 UTC] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 7.4.33. in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/platform_check.php on line 24
+[18-Jul-2024 09:17:23 UTC] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 7.4.33. in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/platform_check.php on line 24
+[18-Jul-2024 09:17:33 UTC] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 7.4.33. in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/platform_check.php on line 24
+[18-Jul-2024 09:17:46 UTC] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 7.4.33. in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/platform_check.php on line 24
+[18-Jul-2024 09:17:56 UTC] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 7.4.33. in /home2/aluroojtc/public_html/pos.aluroojtc.com/vendor/composer/platform_check.php on line 24
