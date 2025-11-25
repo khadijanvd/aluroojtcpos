@@ -5083,24 +5083,27 @@ class TransactionUtil extends Util
      * @param  int  $business_id
      * @return object
      */
-    public function getListSells($business_id, $sale_type = 'sell')
+    public function getListSells($business_id, $sale_type = 'sell', $only_count = false)
     {
         $sells = Transaction::leftJoin('contacts', 'transactions.contact_id', '=', 'contacts.id')
-                // ->leftJoin('transaction_payments as tp', 'transactions.id', '=', 'tp.transaction_id')
-                ->leftJoin('transaction_sell_lines as tsl', function ($join) {
-                    $join->on('transactions.id', '=', 'tsl.transaction_id')
-                        ->whereNull('tsl.parent_sell_line_id');
-                })
-                ->leftJoin('users as u', 'transactions.created_by', '=', 'u.id')
-                ->leftJoin('users as ss', 'transactions.res_waiter_id', '=', 'ss.id')
-                ->leftJoin('users as dp', 'transactions.delivery_person', '=', 'dp.id')
-                ->leftJoin('res_tables as tables', 'transactions.res_table_id', '=', 'tables.id')
                 ->join(
                     'business_locations AS bl',
                     'transactions.location_id',
                     '=',
                     'bl.id'
                 )
+                ->where('transactions.business_id', $business_id)
+                ->where('transactions.type', $sale_type);
+
+        // If only counting, select minimal columns for better performance
+        if ($only_count) {
+            $sells->select('transactions.id');
+        } else {
+            // Full query with all the expensive joins and subqueries
+            $sells->leftJoin('users as u', 'transactions.created_by', '=', 'u.id')
+                ->leftJoin('users as ss', 'transactions.res_waiter_id', '=', 'ss.id')
+                ->leftJoin('users as dp', 'transactions.delivery_person', '=', 'dp.id')
+                ->leftJoin('res_tables as tables', 'transactions.res_table_id', '=', 'tables.id')
                 ->leftJoin(
                     'transactions AS SR',
                     'transactions.id',
@@ -5113,8 +5116,17 @@ class TransactionUtil extends Util
                     '=',
                     'tos.id'
                 )
-                ->where('transactions.business_id', $business_id)
-                ->where('transactions.type', $sale_type)
+                // Pre-aggregate sell line totals per transaction and join once
+                ->leftJoinSub(
+                    DB::table('transaction_sell_lines as tsl')
+                        ->selectRaw('tsl.transaction_id, COUNT(DISTINCT tsl.id) as total_items, SUM(tsl.quantity - tsl.so_quantity_invoiced) as so_qty_remaining')
+                        ->whereNull('tsl.parent_sell_line_id')
+                        ->groupBy('tsl.transaction_id'),
+                    'tsl_agg',
+                    function ($join) {
+                        $join->on('tsl_agg.transaction_id', '=', 'transactions.id');
+                    }
+                )
                 ->select(
                     'transactions.id',
                     'transactions.transaction_date',
@@ -5165,13 +5177,14 @@ class TransactionUtil extends Util
                     'SR.id as return_transaction_id',
                     'tos.name as types_of_service_name',
                     'transactions.service_custom_field_1',
-                    DB::raw('COUNT( DISTINCT tsl.id) as total_items'),
+                    DB::raw('COALESCE(tsl_agg.total_items, 0) as total_items'),
                     DB::raw("CONCAT(COALESCE(ss.surname, ''),' ',COALESCE(ss.first_name, ''),' ',COALESCE(ss.last_name,'')) as waiter"),
                     'tables.name as table_name',
-                    DB::raw('SUM(tsl.quantity - tsl.so_quantity_invoiced) as so_qty_remaining'),
+                    DB::raw('COALESCE(tsl_agg.so_qty_remaining, 0) as so_qty_remaining'),
                     'transactions.is_export',
                     DB::raw("CONCAT(COALESCE(dp.surname, ''),' ',COALESCE(dp.first_name, ''),' ',COALESCE(dp.last_name,'')) as delivery_person")
                 );
+        }
 
         if ($sale_type == 'sell') {
             $sells->where('transactions.status', 'final');

@@ -521,9 +521,22 @@ class BusinessController extends Controller
      */
     public function postCheckEmail(Request $request)
     {
-        $email = $request->input('email');
+        if(config('constants.do_not_allow_disposable_email') && $request->input('is_disposable_email')) {
 
-        $query = User::where('email', $email);
+            $email_validator = Validator::make($request->only('email'), [
+                'email' => 'email|indisposable',
+            ], [
+                'email.indisposable' => __('validation.indisposable'),
+            ]);
+
+            if ($email_validator->fails()) {
+                echo $email_validator->errors()->first('email');
+                exit;
+            }
+        }
+
+        // Second: uniqueness check (existing behavior)
+        $query = User::where('email', $request->input('email'));
 
         if (! empty($request->input('user_id'))) {
             $user_id = $request->input('user_id');
@@ -535,7 +548,12 @@ class BusinessController extends Controller
             echo 'true';
             exit;
         } else {
-            echo 'false';
+            // If indisposable mode, return message string; else preserve boolean 'false' for legacy consumers.
+            if ($request->boolean('is_disposable_email')) {
+                echo __('validation.unique', ['attribute' => __('business.email')]);
+            } else {
+                echo 'false';
+            }
             exit;
         }
     }

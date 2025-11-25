@@ -14,14 +14,14 @@
                             Choose your prefered {{ config('app.name', 'ultimatePOS') }} pricing plan
                         </h3>
                     </div>
-                    {{-- <!-- Montly/annual-->
+                    <!-- Montly/annual-->
                     <div class="tw-flex tw-gap-2 mt-5 md:tw-mt-5">
                         <span class="tw-text-white">Montly</span>
                         <input type="checkbox" id="durationCheck" class="tw-dw-toggle tw-dw-toggle-secondary duration_check"
                             style="margin: 0px" />
 
                         <span class="tw-flex tw-flex-col tw-text-white"> Annual </span>
-                    </div> --}}
+                    </div>
                 </div>
 
                 {{-- <div class="box-body tw-mt-6"> --}}
@@ -71,8 +71,3 @@
         })
     </script>
 @endsection
-<style>
-    .pricing{
-        background: linear-gradient(to right, #6366f1, #3b82f6);
-    }
-</style>

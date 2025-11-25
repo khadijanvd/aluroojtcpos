@@ -20,7 +20,7 @@
         </div>
     </div>
     <div class="row">
-        <div class="col-xs-6">
+        <div class="col-xs-4">
             <div class="form-group">
                 <label>
                 {!! Form::checkbox('ALLOW_REGISTRATION', 1,!empty($default_values["ALLOW_REGISTRATION"]), 
@@ -29,6 +29,15 @@
                 </label>
             </div>
         </div>
+        <div class="col-xs-4">
+            <div class="form-group">
+                <label>
+                {!! Form::checkbox('DO_NOT_ALLOW_DISPOSABLE_EMAIL', 1, !empty($default_values['DO_NOT_ALLOW_DISPOSABLE_EMAIL']), ['class' => 'input-icheck']) !!}
+                @lang('superadmin::lang.do_not_allow_disposable_email')
+                </label>
+            </div>
+        </div>
+        
         <div class="col-xs-6">
             <div class="form-group">
                 <label>
@@ -51,6 +60,33 @@
             <div class="form-group">
                 {!! Form::label('GOOGLE_MAP_API_KEY', __('superadmin::lang.google_map_api_key') . ':') !!}
                 {!! Form::text('GOOGLE_MAP_API_KEY', $default_values['GOOGLE_MAP_API_KEY'], ['class' => 'form-control','placeholder' => __('superadmin::lang.google_map_api_key')]); !!}
+            </div>
+        </div>
+        <div class="clearfix"></div>
+        <div class="col-xs-4">
+            <div class="form-group">
+                {!! Form::label('ENABLE_RECAPTCHA', __('superadmin::lang.google_recaptcha') . ':') !!}
+                <br>
+                <label>
+                    {!! Form::checkbox('ENABLE_RECAPTCHA', 1, !empty($default_values['ENABLE_RECAPTCHA']), ['class' => 'input-icheck']) !!}
+                    @lang('superadmin::lang.enable_google_recaptcha')
+                </label>
+                <br>
+                <small class="form-text text-muted">
+                    @lang('superadmin::lang.google_recaptcha_version_2')
+                </small>            
+            </div>
+        </div>
+        <div class="col-xs-4">
+            <div class="form-group">
+                {!! Form::label('GOOGLE_RECAPTCHA_KEY', __('superadmin::lang.google_recaptcha_key') . ':') !!}
+                {!! Form::text('GOOGLE_RECAPTCHA_KEY', $default_values['GOOGLE_RECAPTCHA_KEY'], ['class' => 'form-control','placeholder' => __('superadmin::lang.google_recaptcha_key')]) !!}
+            </div>
+        </div>
+        <div class="col-xs-4">
+            <div class="form-group">
+                {!! Form::label('GOOGLE_RECAPTCHA_SECRET', __('superadmin::lang.google_recaptcha_secret') . ':') !!}
+                {!! Form::text('GOOGLE_RECAPTCHA_SECRET', $default_values['GOOGLE_RECAPTCHA_SECRET'], ['class' => 'form-control','placeholder' => __('superadmin::lang.google_recaptcha_secret')]) !!}
             </div>
         </div>
     </div>

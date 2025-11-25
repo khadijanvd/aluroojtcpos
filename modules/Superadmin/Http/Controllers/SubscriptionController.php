@@ -65,7 +65,6 @@ class SubscriptionController extends BaseController
 
         //Get active subscription and upcoming subscriptions.
         $active = Subscription::active_subscription($business_id);
-        $last = Subscription::last_subscription($business_id);
 
         $nexts = Subscription::upcoming_subscriptions($business_id);
         $waiting = Subscription::waiting_approval($business_id);
@@ -82,9 +81,9 @@ class SubscriptionController extends BaseController
         }
 
         $intervals = ['days' => __('lang_v1.days'), 'months' => __('lang_v1.months'), 'years' => __('lang_v1.years')];
-        
+
         return view('superadmin::subscription.index')
-            ->with(compact('packages', 'active', 'last', 'nexts', 'waiting', 'permission_formatted', 'intervals'));
+            ->with(compact('packages', 'active', 'nexts', 'waiting', 'permission_formatted', 'intervals'));
     }
 
     /**
@@ -167,6 +166,7 @@ class SubscriptionController extends BaseController
             }
 
             $user = request()->session()->get('user');
+            
 
             $offline_payment_details = System::getProperty('offline_payment_details');
 
@@ -299,33 +299,13 @@ class SubscriptionController extends BaseController
            
             //Call the payment method
             $pay_function = 'pay_'.request()->gateway;
-            $gateway = request()->gateway;
 
             $payment_transaction_id = null;
             if (method_exists($this, $pay_function)) {
                 $payment_transaction_id = $this->$pay_function($business_id, $business_name, $package, $request);
-            }else{
-                if(request()->gateway == 'stripe-fpx'){
-                    Stripe::setApiKey(env('STRIPE_SECRET_KEY'));
-                    $session = \Stripe\Checkout\Session::retrieve(session('stripe-fpx'));
-                    $paymentIntentId = $session->payment_intent;
-                    $paymentIntent = \Stripe\PaymentIntent::retrieve($paymentIntentId);
-                    $charge_id = $paymentIntent->latest_charge;
-                    $charge = \Stripe\Charge::retrieve($charge_id);
-                    $payment_transaction_id = $charge->payment_method_details->fpx->transaction_id;
-                    session(['stripe-fpx' => null]);
-                }else if(request()->gateway == 'stripe-grabpay'){
-                    Stripe::setApiKey(env('STRIPE_SECRET_KEY'));
-                    $paymentIntent = \Stripe\PaymentIntent::retrieve(session('stripe-grabpay'));
-                    $charge_id = $paymentIntent->latest_charge;
-                    $charge = \Stripe\Charge::retrieve($charge_id);
-                    $payment_transaction_id = $charge->payment_method_details->grabpay->transaction_id;
-                    session(['stripe-grabpay' => null]);
-                }   
             }
-
             //Add subscription details after payment is succesful
-            $this->_add_subscription(request()->coupon_code, request()->price,$business_id, $package_id, $gateway, $payment_transaction_id, $user_id);
+            $this->_add_subscription(request()->coupon_code, request()->price,$business_id, $package_id, request()->gateway, $payment_transaction_id, $user_id);
             DB::commit();
 
             $msg = __('lang_v1.success');
@@ -409,72 +389,6 @@ class SubscriptionController extends BaseController
         ]);
 
         return $charge->id;
-    }
-
-    /**
-     * Stripe payment method
-     * 
-     * @return Response
-     */
-    protected function pay_stripe_fpx(Request $request, $package_id)
-    {
-        Stripe::setApiKey(env('STRIPE_SECRET_KEY'));
-
-        $package = Package::find($package_id);
-
-        $system_currency = System::getCurrency();
-            
-        $session = \Stripe\Checkout\Session::create([
-            'payment_method_types' => ['fpx'],
-            'line_items' => [[
-              'price_data' => [
-                'currency' => $system_currency->code,
-                'product_data' => [
-                    'name' => $package->name,
-                ],
-                'unit_amount' => (int)($package->price * 100),
-              ],
-              'quantity' => 1,
-            ]],
-            'mode' => 'payment',
-            'success_url' => action([\Modules\Superadmin\Http\Controllers\SubscriptionController::class, 'confirm'], [$package->id, 'gateway' => 'stripe-fpx']),
-            'cancel_url' => $request->headers->get('referer'),
-        ]);
-
-        session(['stripe-fpx' => $session->id]);
-
-        return redirect($session->url);
-    }
-
-    /**
-     * Stripe payment method
-     * 
-     * @return Response
-     */
-    protected function pay_stripe_grabpay(Request $request, $package_id)
-    {
-        Stripe::setApiKey(env('STRIPE_SECRET_KEY'));
-
-        $package = Package::find($package_id);
-
-        $system_currency = System::getCurrency();
-            
-        $intent = \Stripe\PaymentIntent::create([
-            'payment_method_types' => ['grabpay'],
-            'amount' => (int)($package->price * 100),
-            'currency' => $system_currency->code,
-        ]);
-
-        $intent_confirm = $intent->confirm(
-            [
-              'return_url' => action([\Modules\Superadmin\Http\Controllers\SubscriptionController::class, 'confirm'], [$package->id, 'gateway' => 'stripe-grabpay']),
-              'payment_method_data' => ['type' => 'grabpay'],
-            ]
-          );
-
-        session(['stripe-grabpay' => $intent->id]);
-
-        return redirect($intent_confirm->next_action->redirect_to_url->url);
     }
 
     /**
@@ -807,6 +721,8 @@ class SubscriptionController extends BaseController
             $mfObj = new MyFatoorahPaymentStatus($this->mfConfig);
             $data  = $mfObj->getPaymentStatus($paymentId, 'PaymentId');
 
+           
+            
             if ($data->InvoiceStatus == 'Paid') {
                 //Add subscription
                 $package_id = $data->CustomerReference;
@@ -839,6 +755,7 @@ class SubscriptionController extends BaseController
 
             }
 
+
         } catch (Exception $ex) {
             $exMessage = __('myfatoorah.' . $ex->getMessage());
             $response  = ['success' => 'false', 'Message' => $exMessage];
@@ -848,6 +765,8 @@ class SubscriptionController extends BaseController
                 ->with('status', $response);
         }
     }
+
+
 
     /**
      * Retrieves list of all subscriptions for the current business

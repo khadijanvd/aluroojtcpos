@@ -67,20 +67,20 @@ class InstallController extends Controller
         try {
             DB::beginTransaction();
 
-            // request()->validate(
-            //     ['license_code' => 'required',
-            //         'login_username' => 'required', ],
-            //     ['license_code.required' => 'License code is required',
-            //         'login_username.required' => 'Username is required', ]
-            // );
+            request()->validate(
+                ['license_code' => 'required',
+                    'login_username' => 'required', ],
+                ['license_code.required' => 'License code is required',
+                    'login_username.required' => 'Username is required', ]
+            );
 
-            // $license_code = request()->license_code;
+            $license_code = request()->license_code;
             $email = request()->email;
             $login_username = request()->login_username;
             $pid = config('superadmin.pid');
 
             //Validate
-            // $response = pos_boot(url('/'), __DIR__, $license_code, $email, $login_username, $type = 1, $pid);
+            $response = pos_boot(url('/'), __DIR__, $license_code, $email, $login_username, $type = 1, $pid);
 
             if (! empty($response)) {
                 return $response;
@@ -151,9 +151,9 @@ class InstallController extends Controller
         //Check if superadmin_version is same as appVersion then 404
         //If appVersion > superadmin_version - run update script.
         //Else there is some problem.
-        // if (! auth()->user()->can('superadmin')) {
-        //     abort(403, 'Unauthorized action.');
-        // }
+        if (! auth()->user()->can('superadmin')) {
+            abort(403, 'Unauthorized action.');
+        }
 
         $action_url = action([\Modules\Superadmin\Http\Controllers\InstallController::class, 'updateExecute']);
 
@@ -177,20 +177,20 @@ class InstallController extends Controller
 
         try {
 
-            // request()->validate(
-            //     ['license_code' => 'required',
-            //         'login_username' => 'required', ],
-            //     ['license_code.required' => 'License code is required',
-            //         'login_username.required' => 'Username is required', ]
-            // );
+            request()->validate(
+                ['license_code' => 'required',
+                    'login_username' => 'required', ],
+                ['license_code.required' => 'License code is required',
+                    'login_username.required' => 'Username is required', ]
+            );
 
-            // $license_code = request()->license_code;
+            $license_code = request()->license_code;
             $email = request()->email;
             $login_username = request()->login_username;
             $pid = config('superadmin.pid');
 
             //Validate
-            // $response = pos_boot(url('/'), __DIR__, $license_code, $email, $login_username, $type = 1, $pid);
+            $response = pos_boot(url('/'), __DIR__, $license_code, $email, $login_username, $type = 1, $pid);
 
             if (! empty($response)) {
                 return $response;

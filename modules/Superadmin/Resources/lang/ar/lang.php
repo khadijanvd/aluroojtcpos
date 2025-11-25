@@ -262,4 +262,9 @@ return [
     'paid_via' => 'مدفوع عبر',
     'payment_transaction_id' => 'معرف معاملة الدفع',
     'remaining' => 'متبقي',
+    'enable_recaptcha' => 'تفعيل Google reCAPTCHA',
+    'google_recaptcha_key' => 'مفتاح موقع Google reCAPTCHA',
+    'google_recaptcha_secret' => 'المفتاح السري لـ Google reCAPTCHA',
+    'google_recaptcha_version_2' => 'Google reCAPTCHA Version 2',
+    'do_not_allow_disposable_email' => 'لا تسمح بالبريد الإلكتروني المؤقت',
 ];

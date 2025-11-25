@@ -92,6 +92,12 @@ class SuperadminSettingsController extends Controller
             'MY_FATOORAH_COUNTRY_ISO' => $is_demo ? null : env('MY_FATOORAH_COUNTRY_ISO'),
             'MY_FATOORAH_IS_TEST' => $is_demo ? null : (env('MY_FATOORAH_IS_TEST') ? 'true' : 'false'),
 
+            // Captcha settings
+            'ENABLE_RECAPTCHA' => $is_demo ? null : env('ENABLE_RECAPTCHA'),
+            'GOOGLE_RECAPTCHA_KEY' => $is_demo ? null : env('GOOGLE_RECAPTCHA_KEY'),
+            'GOOGLE_RECAPTCHA_SECRET' => $is_demo ? null : env('GOOGLE_RECAPTCHA_SECRET'),
+            'DO_NOT_ALLOW_DISPOSABLE_EMAIL' => $is_demo ? null : env('DO_NOT_ALLOW_DISPOSABLE_EMAIL'),
+
         ];
         $mail_drivers = $this->mailDrivers;
 
@@ -168,10 +174,13 @@ class SuperadminSettingsController extends Controller
                 'PUSHER_APP_ID', 'PUSHER_APP_KEY', 'PUSHER_APP_SECRET',
                 'PUSHER_APP_CLUSTER', 'GOOGLE_MAP_API_KEY', 'PAYSTACK_SECRET_KEY',
                 'PAYSTACK_PUBLIC_KEY', 'FLUTTERWAVE_PUBLIC_KEY',
-                'FLUTTERWAVE_SECRET_KEY', 'FLUTTERWAVE_ENCRYPTION_KEY', 'MAPBOX_ACCESS_TOKEN', 'MY_FATOORAH_API_KEY', 'MY_FATOORAH_IS_TEST', 'MY_FATOORAH_COUNTRY_ISO'
+                'FLUTTERWAVE_SECRET_KEY', 'FLUTTERWAVE_ENCRYPTION_KEY', 'MAPBOX_ACCESS_TOKEN', 'MY_FATOORAH_API_KEY', 'MY_FATOORAH_IS_TEST', 'MY_FATOORAH_COUNTRY_ISO',
+                'ENABLE_RECAPTCHA', 'GOOGLE_RECAPTCHA_KEY', 'GOOGLE_RECAPTCHA_SECRET', 'DO_NOT_ALLOW_DISPOSABLE_EMAIL'
             ]);
 
             $env_settings['ALLOW_REGISTRATION'] = ! empty($request->input('ALLOW_REGISTRATION')) ? 'true' : 'false';
+            $env_settings['ENABLE_RECAPTCHA'] = ! empty($request->input('ENABLE_RECAPTCHA')) ? 'true' : 'false';
+            $env_settings['DO_NOT_ALLOW_DISPOSABLE_EMAIL'] = ! empty($request->input('DO_NOT_ALLOW_DISPOSABLE_EMAIL')) ? 'true' : 'false';
             $env_settings['BROADCAST_DRIVER'] = 'pusher';
 
             $found_envs = [];

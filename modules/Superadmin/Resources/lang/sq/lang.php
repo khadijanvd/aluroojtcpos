@@ -261,4 +261,9 @@ return [
     'paid_via' => 'Paguaj me',
     'payment_transaction_id' => 'ID e transaksionit të pagesës',
     'remaining' => 'Mbetur',
+    'enable_recaptcha' => 'Aktivizo Google reCAPTCHA',
+    'google_recaptcha_key' => 'Çelësi i faqes Google reCAPTCHA',
+    'google_recaptcha_secret' => 'Çelësi sekret i Google reCAPTCHA',
+    'google_recaptcha_version_2' => 'Google reCAPTCHA Version 2',
+    'do_not_allow_disposable_email' => 'Mos lejo email të përdorura një herë',
 ];

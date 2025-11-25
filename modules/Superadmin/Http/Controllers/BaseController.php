@@ -34,11 +34,7 @@ class BaseController extends Controller
         if ((env('RAZORPAY_KEY_ID') && env('RAZORPAY_KEY_SECRET'))) {
             $gateways['razorpay'] = 'Razor Pay';
         }
-        
-        //Check if DuitNow is configured or not
-        if ((env('DUITNOW_APP_ID') && env('DUITNOW_SECRET_KEY'))) {
-            $gateways['duitnow'] = 'DuitNow';
-        }
+
         //Check if Pesapal is configured or not
         if ((config('pesapal.consumer_key') && config('pesapal.consumer_secret'))) {
             $gateways['pesapal'] = 'PesaPal';

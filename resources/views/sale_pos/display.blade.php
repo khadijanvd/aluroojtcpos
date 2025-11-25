@@ -79,8 +79,7 @@
                                                     <b
                                                         class="tw-text-base md:tw-text-lg tw-font-bold">@lang('sale.total'):</b>&nbsp;
                                                     <span
-                                                        class="price_total tw-text-base md:tw-text-lg tw-font-semibold display_currency"
-                                                        data-currency_symbol="true">0</span>
+                                                        class="price_total tw-text-base md:tw-text-lg tw-font-semibold ">0</span>
                                                 </td>
                                             </tr>
                                             <tr>
@@ -88,29 +87,28 @@
                                                     <b class="tw-text-base md:tw-text-lg tw-font-bold">@lang('sale.discount')
                                                         (-):</b>
                                                     <span
-                                                        class="tw-text-base md:tw-text-lg tw-font-semibold display_currency"
-                                                        data-currency_symbol="true" id="total_discount">0</span>
+                                                        class="tw-text-base md:tw-text-lg tw-font-semibold"
+                                                        id="total_discount">0</span>
                                                 </td>
                                                 <td>
                                                     <b class="tw-text-base md:tw-text-lg tw-font-bold">@lang('sale.order_tax')
                                                         (+):</b>
                                                     <span
-                                                        class="tw-text-base md:tw-text-lg tw-font-semibold display_currency"
-                                                        data-currency_symbol="true" id="order_tax">0</span>
+                                                        class="tw-text-base md:tw-text-lg tw-font-semibold"
+                                                         id="order_tax">0</span>
                                                 </td>
                                                 <td>
                                                     <b class="tw-text-base md:tw-text-lg tw-font-bold ">@lang('sale.shipping')
                                                         (+):</b>
                                                     <span
-                                                        class="tw-text-base md:tw-text-lg tw-font-semibold display_currency"
-                                                        data-currency_symbol="true" id="shipping_charges_amount">0</span>
+                                                        class="tw-text-base md:tw-text-lg tw-font-semibold "id="shipping_charges_amount">0</span>
                                                 </td>
                                                 <td>
                                                     <b
                                                         class="tw-text-base tw-text-green-900 tw-font-bold md:tw-text-2xl">@lang('sale.total_payable'):</b>
                                                     <span
-                                                        class="tw-text-base tw-text-green-900 md:tw-text-2xl tw-font-semibold display_currency"
-                                                        data-currency_symbol="true" id="total_payable">0</span>
+                                                        class="tw-text-base tw-text-green-900 md:tw-text-2xl tw-font-semibold"
+                                                        id="total_payable">0</span>
                                                 </td>
                                             </tr>
                                         </table>
@@ -200,38 +198,58 @@
     <script>
         $(document).ready(function() {
             let storageUpdateTimer = null; // Declare the timer globally
-            // Function to load and display data in the table
-            async function fetchCustomers(id) {
+
+            // Simple in-memory caches
+            const productsCache = new Map(); // `${variationId}__${locationId}` -> product|null
+
+            function makeProductKey(variationId, locationId) {
+                return `${variationId}__${locationId}`;
+            }
+
+            async function getCustomerById(id) {
                 try {
-                    let response = await $.ajax({
+                    const response = await $.ajax({
                         url: "/contacts/customers",
                         method: "GET",
                         dataType: "json",
-                        delay: 250,
+                        delay: 250
                     });
-
-                    let filteredCustomers = response.filter((customer) => customer.id == id);
-                    // console.log("Filtered Customers:", filteredCustomers);
-                    return filteredCustomers;
-                } catch (error) {
-                    // console.error("Error fetching customer data:", error);
-                    return [];
+                    const sid = String(id);
+                    const filteredCustomers = (response || []).filter(function(customer) { return String(customer.id) === sid; });
+                    return filteredCustomers.length ? filteredCustomers[0] : null;
+                } catch (e) {
+                    return null;
                 }
             }
 
-            async function fetchProduct(variation_id, location_id) {
+            function setProductInCache(variationId, locationId, product) {
+                productsCache.set(makeProductKey(variationId, locationId), product);
+            }
+
+            async function fetchProductsBulkOnce(variationIds, locationId) {
+                const missing = [];
+                for (var i = 0; i < variationIds.length; i++) {
+                    const vid = variationIds[i];
+                    const key = makeProductKey(vid, locationId);
+                    if (!productsCache.has(key)) missing.push(vid);
+                }
+                if (missing.length === 0) return;
+                const qs = encodeURIComponent(missing.join(','));
+                const url = `/pos/variations/bulk?ids=${qs}&location_id=${encodeURIComponent(locationId)}`;
                 try {
-                    let response = await $.ajax({
-                        url: `/pos/variation/${variation_id}/${location_id}`,
-                        method: "GET",
-                        dataType: "json",
-                        delay: 250,
+                    const data = await $.ajax({
+                        url: url,
+                        method: 'GET',
+                        dataType: 'json',
+                        delay: 250
                     });
-                    console.log("Filtered single product:", response);
-                    return response;
-                } catch (error) {
-                    console.error("Error fetching product data:", error);
-                    return null;
+                    if (data && typeof data === 'object') {
+                        Object.keys(data).forEach(function(id) {
+                            setProductInCache(id, locationId, data[id]);
+                        });
+                    }
+                } catch (e) {
+                    // ignore network error; cache remains missing
                 }
             }
 
@@ -241,81 +259,101 @@
                 if (isLoadingTableData) return; // Prevent simultaneous executions
                 isLoadingTableData = true;
 
-                var storedArrayData = JSON.parse(localStorage.getItem("pos_form_data_array"));
+                const storedArrayData = JSON.parse(localStorage.getItem("pos_form_data_array"));
 
                 // Check if stored data exists
                 if (!storedArrayData) {
                     // console.warn("No stored form data found.");
+                    isLoadingTableData = false;
                     return;
                 }
 
                 console.log("All data:", storedArrayData);
 
 
-                var contactIdObj = storedArrayData.find((item) => item.name === "contact_id");
-                var contactId = contactIdObj ? contactIdObj.value : null;
+                const contactIdObj = storedArrayData.find((item) => item.name === "contact_id");
+                const contactId = contactIdObj ? contactIdObj.value : null;
 
-                var locationIdObj = storedArrayData.find((item) => item.name === "location_id");
-                var location_id = locationIdObj ? locationIdObj.value : null;
+                const locationIdObj = storedArrayData.find((item) => item.name === "location_id");
+                const location_id = locationIdObj ? locationIdObj.value : null;
 
-                var final_total = storedArrayData.find((item) => item.name === "final_total");
-                var final_total = final_total ? final_total.value : null;
+                const final_total_item = storedArrayData.find((item) => item.name === "final_total");
+                const final_total = final_total_item ? final_total_item.value : null;
 
-                $("#total_payable").text(__currency_trans_from_en(final_total, false));
 
-                var discount_type_modal = storedArrayData.find((item) => item.name === "discount_type_modal");
-                var discount_type_modal = discount_type_modal ? discount_type_modal.value : null;
 
-                var discount_amount_modal = storedArrayData.find((item) => item.name ===
+                $("#total_payable").text(__currency_trans_from_en(__num_uf(final_total)));
+
+                const discount_type_modal_item = storedArrayData.find((item) => item.name === "discount_type_modal");
+                const discount_type_modal = discount_type_modal_item ? discount_type_modal_item.value : null;
+
+                const discount_amount_modal_item = storedArrayData.find((item) => item.name ===
                     "discount_amount_modal");
-                var discount_amount_modal = discount_amount_modal ? discount_amount_modal.value : null;
+                const discount_amount_modal = discount_amount_modal_item ? discount_amount_modal_item.value : null;
 
 
-                var price_total = storedArrayData.find((item) => item.name === "price_total");
-                var price_total = price_total ? price_total.value : null;
+                const price_total_item = storedArrayData.find((item) => item.name === "price_total");
+                const price_total = price_total_item ? price_total_item.value : null;
 
-                $(".price_total").text(__currency_trans_from_en(price_total, false));
+
+                $(".price_total").text(__currency_trans_from_en(price_total));
+
+
 
                 // $("#total_discount").text(__calculate_amount(discount_type_modal, discount_amount_modal,
                 //     price_total));
 
-                $("#total_discount").text(__currency_trans_from_en(__calculate_amount(discount_type_modal,
+                // Step-by-step discount calculation with logs
+            
+
+                const computed_discount = __calculate_amount(
+                    discount_type_modal,
                     discount_amount_modal,
-                    price_total), false));
+                    price_total
+                );
 
 
-                var order_tax = storedArrayData.find((item) => item.name === "order_tax");
-                var order_tax = order_tax ? order_tax.value : null;
-                $("#order_tax").text(__currency_trans_from_en(order_tax, false));
+                $("#total_discount").text(
+                    __currency_trans_from_en(computed_discount)
+                );
 
 
-                var shipping_charges_amount = storedArrayData.find((item) => item.name ===
+                const order_tax_item = storedArrayData.find((item) => item.name === "order_tax");
+                const order_tax = order_tax_item ? order_tax_item.value : null;
+
+
+                $("#order_tax").text(__currency_trans_from_en((__num_uf(order_tax))));
+
+
+                const shipping_charges_amount_item = storedArrayData.find((item) => item.name ===
                     "shipping_charges_amount");
-                var shipping_charges_amount = shipping_charges_amount ? shipping_charges_amount.value : null;
+                const shipping_charges_amount = shipping_charges_amount_item ? shipping_charges_amount_item.value : null;
 
-                $("#shipping_charges_amount").text(__currency_trans_from_en(shipping_charges_amount, false))
-
-
-                var total_paying_input = storedArrayData.find((item) => item.name === "total_paying_input");
-                var total_paying_input = total_paying_input ? total_paying_input.value : null;
-                $(".total_paying").text(total_paying_input);
+                $("#shipping_charges_amount").text(__currency_trans_from_en(__num_uf(shipping_charges_amount)));
 
 
-                var change_return = storedArrayData.find((item) => item.name === "change_return");
-                var change_return = change_return ? change_return.value : null;
-                $(".change_return_span").text(change_return);
+                const total_paying_input_item = storedArrayData.find((item) => item.name === "total_paying_input");
+                const total_paying_input = total_paying_input_item ? total_paying_input_item.value : null;
 
-                var in_balance_due = storedArrayData.find((item) => item.name === "in_balance_due");
-                var in_balance_due = in_balance_due ? in_balance_due.value : null;
-                $(".balance_due").text(in_balance_due);
+                $(".total_paying").text(__num_uf(total_paying_input));
+
+
+                const change_return_item = storedArrayData.find((item) => item.name === "change_return");
+                const change_return = change_return_item ? change_return_item.value : null;
+                $(".change_return_span").text(__num_uf(change_return));
+
+                const in_balance_due_item = storedArrayData.find((item) => item.name === "in_balance_due");
+                const in_balance_due = in_balance_due_item ? in_balance_due_item.value : null;
+                $(".balance_due").text(__num_uf(in_balance_due));
 
 
 
                 // Fetch customer details and update UI
                 if (contactId) {
-                    let customers = await fetchCustomers(contactId);
-                    if (customers.length > 0) {
-                        $(".customer_details").html(`<h3>${customers[0].text}</h3>`);
+                    const customer = await getCustomerById(contactId);
+                    if (customer) {
+                        const name = customer.text || customer.name || "";
+                        $(".customer_details").html(`<h3>${name}</h3>`);
                     }
                 }
 
@@ -340,7 +378,7 @@
                 });
 
                 // Convert object into an array
-                let resultArray = Object.values(formattedData).reverse();
+                const resultArray = Object.values(formattedData).reverse();
 
                 console.log("Formatted Product Data:", resultArray);
 
@@ -350,37 +388,42 @@
                 // Clear existing table rows
                 tableBody.empty();
 
+                // One-time bulk fetch for all needed variations
+                const neededVariationIds = [];
+                resultArray.forEach(function(prod) {
+                    if (prod && prod.variation_id) neededVariationIds.push(prod.variation_id);
+                });
+                await fetchProductsBulkOnce(neededVariationIds, location_id);
+
                 let totalQuantity = 0;
 
                 // Loop through formatted data and append rows to table
+                for (let i = 0; i < resultArray.length; i++) {
+                    const product = resultArray[i];
+                    const single_product = productsCache.get(makeProductKey(product.variation_id, location_id)) || null;
 
-                tableBody.empty(); // Ensure this runs BEFORE the loop
-
-                for (let product of resultArray) {
-                    let single_product = await fetchProduct(product.variation_id, location_id);
                     // Determine product image URL
                     let imageUrl = `${base_path}/img/default.png`; // Default image
                     if (single_product && single_product.media && single_product.media.length > 0) {
                         imageUrl = single_product.media[0].display_url;
                     } else if (single_product && single_product.product_image) {
-                        imageUrl =
-                            `${base_path}/uploads/img/${encodeURIComponent(single_product.product_image)}`;
+                        imageUrl = `${base_path}/uploads/img/${encodeURIComponent(single_product.product_image)}`;
                     }
 
-                    let quantity = parseFloat(product.quantity) || 0;
-
+                    const quantity = parseFloat(product.quantity) || 0;
                     totalQuantity = totalQuantity + quantity;
-                    let unitPrice = parseFloat((product.unit_price_inc_tax || "0").replace(/,/g, "")) || 0;
 
-                    let rowHtml = `
+                    const unitPrice = __num_uf(product.unit_price_inc_tax);
+
+                    const rowHtml = `
                         <tr>
                             <td class="text-left flex items-center">
-                                <img loading="lazy"style="height:50px;display: inline;margin-left: 3px; border: black;border-radius: 5px; margin-top: 5px; width: 50px;object-fit: cover;" src="${imageUrl}" alt="Product Image" class="w-10 h-10 rounded mr-2"> <br/>
+                                <img loading="lazy" style="height:50px;display: inline;margin-left: 3px; border: black;border-radius: 5px; margin-top: 5px; width: 50px;object-fit: cover;" src="${imageUrl}" alt="Product Image" class="w-10 h-10 rounded mr-2"> <br/>
                                 <span>${single_product ? single_product.product_name : "-"}</span>
                             </td> 
                             <td class="text-center">${product.quantity || "0"}</td>
-                            <td class="text-center display_currency" data-currency_symbol="true">${product.unit_price_inc_tax || "0.00"}</td>
-                            <td class="text-center display_currency" data-currency_symbol="true">${__currency_trans_from_en((quantity * unitPrice).toFixed(2), false)}</td>
+                            <td class="text-center">${product.unit_price_inc_tax || "0.00"}</td>
+                            <td class="text-center">${ __currency_trans_from_en(unitPrice, true) || "0.00"}</td>
                         </tr>
                     `;
 

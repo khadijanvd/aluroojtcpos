@@ -261,4 +261,9 @@ return [
     'paid_via' => 'Betaald via',
     'payment_transaction_id' => 'Betalingstransactie-ID',
     'remaining' => 'Resterend',
+    'enable_recaptcha' => 'Google reCAPTCHA inschakelen',
+    'google_recaptcha_key' => 'Google reCAPTCHA Site Sleutel',
+    'google_recaptcha_secret' => 'Google reCAPTCHA Geheime Sleutel',
+    'google_recaptcha_version_2' => 'Google reCAPTCHA Version 2',
+    'do_not_allow_disposable_email' => 'Sta wegwerpe-mails niet toe',
 ];

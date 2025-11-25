@@ -261,4 +261,9 @@ return [
     'paid_via' => 'भुगतान माध्यम',
     'payment_transaction_id' => 'भुगतान लेन-देन आईडी',
     'remaining' => 'बचा हुआ',
+    'enable_recaptcha' => 'Google reCAPTCHA सक्षम करें',
+    'google_recaptcha_key' => 'Google reCAPTCHA साइट कुंजी',
+    'google_recaptcha_secret' => 'Google reCAPTCHA सीक्रेट कुंजी',
+    'google_recaptcha_version_2' => 'Google reCAPTCHA Version 2',
+    'do_not_allow_disposable_email' => 'डिस्पोजेबल ईमेल की अनुमति न दें',
 ];

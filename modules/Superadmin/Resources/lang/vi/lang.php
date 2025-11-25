@@ -259,4 +259,9 @@ return [
     'paid_via' => 'Đã thanh toán qua',
     'payment_transaction_id' => 'ID giao dịch thanh toán',
     'remaining' => 'Còn lại',
+    'enable_recaptcha' => 'Bật Google reCAPTCHA',
+    'google_recaptcha_key' => 'Khóa trang web Google reCAPTCHA',
+    'google_recaptcha_secret' => 'Khóa bí mật Google reCAPTCHA',
+    'google_recaptcha_version_2' => 'Google reCAPTCHA Version 2',
+    'do_not_allow_disposable_email' => 'Không cho phép email dùng một lần',
 ];

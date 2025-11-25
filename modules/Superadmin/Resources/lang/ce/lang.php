@@ -261,4 +261,9 @@ return [
     'paid_via' => '通过支付',
     'payment_transaction_id' => '支付交易ID',
     'remaining' => '剩余',
+    'enable_recaptcha' => '启用 Google reCAPTCHA',
+    'google_recaptcha_key' => 'Google reCAPTCHA 站点密钥',
+    'google_recaptcha_secret' => 'Google reCAPTCHA 密钥',
+    'google_recaptcha_version_2' => 'Google reCAPTCHA Version 2',
+    'do_not_allow_disposable_email' => '不允许使用一次性电子邮件',
 ];

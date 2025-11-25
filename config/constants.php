@@ -61,6 +61,8 @@ return [
     'google_recaptcha_key' => env('GOOGLE_RECAPTCHA_KEY'),
     'google_recaptcha_secret' => env('GOOGLE_RECAPTCHA_SECRET'),
     'enable_recaptcha' => env('ENABLE_RECAPTCHA', false),
+    // Enable disposable email validation (public registration)
+    'do_not_allow_disposable_email' => env('DO_NOT_ALLOW_DISPOSABLE_EMAIL', false),
     
     'mpdf_temp_path' => storage_path('app/pdf'), //Temporary path used by mpdf
 

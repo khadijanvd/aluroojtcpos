@@ -35,7 +35,6 @@ return [
     'start_date' => 'Start Date',
     'end_date' => 'End Date',
     'running' => 'Running',
-    'expired' => 'Expired',
     'pay_and_subscribe' => 'Pay & Subscribe',
     'pay_via' => 'Pay via :method',
     'subscription_expired' => 'Subscription Expired!',
@@ -266,4 +265,11 @@ return [
     'paid_via' => 'Paid Via',
     'payment_transaction_id' => 'Payment Transaction ID',
     'remaining' => 'Remaining',
+    'google_recaptcha' => 'Google reCAPTCHA',
+    'enable_google_recaptcha' => 'Enable Google reCAPTCHA',
+    'google_recaptcha_key' => 'Google reCAPTCHA Site Key',
+    'google_recaptcha_secret' => 'Google reCAPTCHA Secret Key',
+    'google_recaptcha_version_2' => 'Google reCAPTCHA Version 2',
+    'do_not_allow_disposable_email' => 'Do not allow disposable email',
+
 ];

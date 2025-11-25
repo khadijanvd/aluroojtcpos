@@ -260,4 +260,9 @@ return [
     'paid_via' => 'Dibayar Melalui',
     'payment_transaction_id' => 'ID Transaksi Pembayaran',
     'remaining' => 'Tersisa',
+    'enable_recaptcha' => 'Aktifkan Google reCAPTCHA',
+    'google_recaptcha_key' => 'Kunci Situs Google reCAPTCHA',
+    'google_recaptcha_secret' => 'Kunci Rahasia Google reCAPTCHA',
+    'google_recaptcha_version_2' => 'Google reCAPTCHA Version 2',
+    'do_not_allow_disposable_email' => 'Jangan izinkan email sekali pakai',
 ];

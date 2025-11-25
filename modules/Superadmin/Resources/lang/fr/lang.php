@@ -255,4 +255,9 @@ return [
     'paid_via' => 'Payé via',
     'payment_transaction_id' => 'ID de transaction de paiement',
     'remaining' => 'Restant',
+    'enable_recaptcha' => 'Activer Google reCAPTCHA',
+    'google_recaptcha_key' => 'Clé du site Google reCAPTCHA',
+    'google_recaptcha_secret' => 'Clé secrète Google reCAPTCHA',
+    'google_recaptcha_version_2' => 'Google reCAPTCHA Version 2',
+    'do_not_allow_disposable_email' => 'Ne pas autoriser les e-mails jetables',
 ];

@@ -2,7 +2,7 @@
 $code = strtolower($system_currency->code);
 @endphp
 
-<div class="col-md-4">
+<div class="col-md-12">
 	<form action="{{action([\Modules\Superadmin\Http\Controllers\SubscriptionController::class, 'confirm'], [$package->id])}}" method="POST">
 	 	{{ csrf_field() }}
 	 	<input type="hidden" name="gateway" value="{{$k}}">
@@ -19,33 +19,4 @@ $code = strtolower($system_currency->code);
 		        data-currency="{{$code}}">
 		</script>
 	</form>
-	<br>
-	<img class="col-md-3 col-xs-3" src="{{ asset('img/amex.svg') }}">
-	<img class="col-md-3 col-xs-3" src="{{ asset('img/visa.svg') }}">
-	<img class="col-md-3 col-xs-3" src="{{ asset('img/mastercard.svg') }}">
-	<img class="col-md-3 col-xs-3" src="{{ asset('img/discover.svg') }}">
-</div>
-<br class="visible-xs"><br class="visible-xs">
-<div class="col-md-4">
-	<form action="{{action([\Modules\Superadmin\Http\Controllers\SubscriptionController::class, 'pay_stripe_fpx'], [$package->id])}}" method="POST">
-		{{ csrf_field() }}
-		<input type="hidden" name="gateway" value="{{$k}}_fpx">
-		<input type="hidden" name="price" value="{{$package->price}}">
-	   	<input type="hidden" name="coupon_code" value="{{request()->get('code') ?? null}}">
-		<button type="submit" class="form-control btn btn-default"> 
-			<img class="img-responsive" style="height:23px;margin-top: -1%;margin-left: 35%;" src="{{ asset('img/fpx.svg') }}">
-		</button>
-   </form>
-</div>
-<br class="visible-xs">
-<div class="col-md-4">
-	<form action="{{action([\Modules\Superadmin\Http\Controllers\SubscriptionController::class, 'pay_stripe_grabpay'], [$package->id])}}" method="POST">
-		{{ csrf_field() }}
-		<input type="hidden" name="gateway" value="{{$k}}_fpx">
-		<input type="hidden" name="price" value="{{$package->price}}">
-	   	<input type="hidden" name="coupon_code" value="{{request()->get('code') ?? null}}">
-		<button type="submit" class="form-control btn btn-default">
-			<img class="img-responsive" style="height:23px;margin-top: -1%;margin-left: 35%;" src="{{ asset('img/grabpay.svg') }}">
-		</button>
-   </form>
 </div>

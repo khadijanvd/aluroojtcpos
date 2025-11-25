@@ -259,4 +259,9 @@ return [
     'paid_via' => 'Ödeme Yöntemi',
     'payment_transaction_id' => 'Ödeme İşlem Numarası',
     'remaining' => 'Kalan',
+    'enable_recaptcha' => 'Google reCAPTCHA\'yı Etkinleştir',
+    'google_recaptcha_key' => 'Google reCAPTCHA Site Anahtarı',
+    'google_recaptcha_secret' => 'Google reCAPTCHA Gizli Anahtarı',
+    'google_recaptcha_version_2' => 'Google reCAPTCHA Version 2',
+    'do_not_allow_disposable_email' => 'Geçici e-posta izin verme',
 ];

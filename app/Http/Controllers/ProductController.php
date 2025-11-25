@@ -279,7 +279,7 @@ class ProductController extends Controller
                     if ($row->enable_stock) {
                         $stock = $this->productUtil->num_f($row->current_stock, false, null, true);
 
-                        return $stock.' '.$row->unit;
+                        return '<span data-is_quantity="true" class="current_stock" data-orig-value="'.$stock.'" data-unit="'.$row->unit.'" >'.$stock.'</span> '.$row->unit;
                     } else {
                         return '--';
                     }
@@ -1011,6 +1011,10 @@ class ProductController extends Controller
                         //Delete variation location details
                         VariationLocationDetails::where('product_id', $id)
                                                 ->delete();
+                        //Detach product locations pivot
+                        $product->product_locations()->detach();
+                        //Delete rack details
+                        \App\ProductRack::where('product_id', $id)->delete();
                         $product->delete();
                         event(new ProductsCreatedOrModified($product, 'deleted'));
                         DB::commit();
@@ -1258,14 +1262,64 @@ class ProductController extends Controller
 
             $result = $this->productUtil->filterProduct($business_id, $search_term, $location_id, $not_for_selling, $price_group_id, $product_types, $search_fields, $check_qty);
 
+            // If only one result and location_id is provided (POS context), auto-fetch the product row
+            if (count($result) == 1 && !empty($location_id) && request()->get('auto_add_single', false)) {
+                
+                $variation_id = $result[0]->variation_id;
+                        
+                $row_data = $this->productUtil->getPosProductRow($variation_id, $location_id);
+                
+                // Add variation_id to row_data for duplicate checking
+                $row_data['variation_id'] = $variation_id;
+                
+                return json_encode([
+                    'auto_add' => true,
+                    'row_data' => $row_data
+                ]);
+            }
+
             return json_encode($result);
         }
     }
+    /**
+     * Get multiple variation details in a single request
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getVariationDetailsBulk(Request $request)
+    {
+        if (!request()->ajax()) {
+            abort(404);
+        }
 
-    public function getVarationDetail($variation_id, $location_id){
-        $business_id = request()->session()->get('user.business_id');
-        $product = $this->productUtil->getDetailsFromVariation($variation_id, $business_id, $location_id, null);
-        return $product;
+        $business_id = $request->session()->get('user.business_id');
+        $location_id = $request->input('location_id');
+        $ids_param = $request->input('ids', '');
+
+        if (empty($location_id) || empty($ids_param)) {
+            return response()->json([]);
+        }
+
+        // Support both comma separated string or array
+        $variation_ids = is_array($ids_param)
+            ? $ids_param
+            : array_filter(array_map('trim', explode(',', (string) $ids_param)), function ($v) {
+                return $v !== '';
+            });
+
+        $details = [];
+        foreach ($variation_ids as $vid) {
+            try {
+                $product = $this->productUtil->getDetailsFromVariation($vid, $business_id, $location_id, null);
+                $details[$vid] = $product;
+            } catch (\Exception $e) {
+                \Log::warning('Bulk variation detail fetch failed for id: '.$vid.' msg: '.$e->getMessage());
+                $details[$vid] = null;
+            }
+        }
+
+        return response()->json($details);
     }
 
     /**
@@ -1702,6 +1756,10 @@ class ProductController extends Controller
                         //Delete variation location details
                         VariationLocationDetails::where('product_id', $product->id)
                                                     ->delete();
+                        //Detach product locations pivot
+                        $product->product_locations()->detach();
+                        //Delete rack details
+                        \App\ProductRack::where('product_id', $product->id)->delete();
                         $product->delete();
                         event(new ProductsCreatedOrModified($product, 'Deleted'));
                     } else {

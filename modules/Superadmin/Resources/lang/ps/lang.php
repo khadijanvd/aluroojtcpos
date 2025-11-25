@@ -260,4 +260,9 @@ return [
     'paid_via' => 'د لارې تادیه',
     'payment_transaction_id' => 'د تادیې ټرانزکشن آی ډی',
     'remaining' => 'باقي',
+    'enable_recaptcha' => 'د Google reCAPTCHA فعالول',
+    'google_recaptcha_key' => 'د Google reCAPTCHA سایټ کیلي',
+    'google_recaptcha_secret' => 'د Google reCAPTCHA پټ کیلي',
+    'google_recaptcha_version_2' => 'Google reCAPTCHA Version 2',
+    'do_not_allow_disposable_email' => 'د یو ځلي بریښنالیک اجازه مه ورکړئ',
 ];

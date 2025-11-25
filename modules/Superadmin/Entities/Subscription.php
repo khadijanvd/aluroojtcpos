@@ -72,24 +72,6 @@ class Subscription extends Model
     }
 
     /**
-     * Returns the last subscription details for a business
-     *
-     * @param $business_id int
-     * @return Response
-     */
-    public static function last_subscription($business_id)
-    {
-        $date_today = \Carbon::today()->toDateString();
-
-        $subscription = Subscription::where('business_id', $business_id)
-                            ->whereDate('end_date', '<', $date_today)
-                            ->approved()
-                            ->latest()->first();
-
-        return $subscription;
-    }
-
-    /**
      * Returns the upcoming subscription details for a business
      *
      * @param $business_id int

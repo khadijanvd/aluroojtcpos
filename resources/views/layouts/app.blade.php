@@ -145,11 +145,17 @@
 </body>
 <style>
     @media print {
-  #scrollable-container {
-    overflow: visible !important;
-    height: auto !important;
-  }
-}
+        #scrollable-container {
+            overflow: visible !important;
+            height: auto !important;
+        }
+        
+        /* Hide side menu */
+        .side-bar,
+        .thetop > aside {
+            display: none !important;
+        }
+    }
 </style>
 <style>
     .small-view-side-active {

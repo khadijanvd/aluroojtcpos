@@ -124,44 +124,6 @@
                                 @lang('superadmin::lang.end_date') : {{ @format_date($active->end_date) }} <br />
                                 @lang('superadmin::lang.remaining') : {{\Carbon::today()->diffInDays($active->end_date)}} @lang('lang_v1.days')
                             </div>
-                            @if($active->package_price != 0)
-                            <div class="box-footer text-center">
-                                <a href="{{action([\Modules\Superadmin\Http\Controllers\SubscriptionController::class, 'pay'], [$active->package_id])}}" 
-                                    class="tw-dw-btn tw-dw-btn-success tw-text-white tw-dw-btn-sm tw-dw-btn-wide">
-                                        Renew Subscription
-                                    </a>
-                            </div>
-                            @endif
-                        </div>
-                    </div>
-                @elseif(!empty($last))
-                    <div class="col-md-4">
-                        <div class="box box-success">
-                            <div class="box-header with-border text-center">
-                                <h2 class="box-title">
-                                    {{ $last->package_details['name'] }}
-                                </h2>
-
-                                <div class="box-tools pull-right">
-                                    <span class="badge bg-red">
-                                        @lang('superadmin::lang.expired')
-                                    </span>
-                                </div>
-
-                            </div>
-                            <div class="box-body text-center">
-                                @lang('superadmin::lang.start_date') : {{ @format_date($last->start_date) }} <br />
-                                @lang('superadmin::lang.end_date') : {{ @format_date($last->end_date) }} <br />
-                                {{-- @lang('superadmin::lang.remaining') : {{\Carbon::today()->diffInDays($last->end_date)}} @lang('lang_v1.days') --}}
-                            </div>
-                            @if($last->package_price != 0)
-                            <div class="box-footer text-center">
-                                <a href="{{action([\Modules\Superadmin\Http\Controllers\SubscriptionController::class, 'pay'], [$last->package_id])}}" 
-                                    class="tw-dw-btn tw-dw-btn-success tw-text-white tw-dw-btn-sm tw-dw-btn-wide">
-                                        Renew Subscription
-                                    </a>
-                            </div>
-                            @endif
                         </div>
                     </div>
                 @else

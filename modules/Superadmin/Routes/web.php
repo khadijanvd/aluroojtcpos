@@ -61,8 +61,6 @@ Route::middleware('web', 'SetSessionData', 'auth', 'language', 'timezone', 'Admi
 
     Route::get('/subscription/{package_id}/pay', [Modules\Superadmin\Http\Controllers\SubscriptionController::class, 'pay']);
     Route::any('/subscription/{package_id?}/confirm', [Modules\Superadmin\Http\Controllers\SubscriptionController::class, 'confirm'])->name('subscription-confirm');
-    Route::any('/subscription/{package_id}/pay_stripe_fpx', [Modules\Superadmin\Http\Controllers\SubscriptionController::class, 'pay_stripe_fpx']);
-    Route::any('/subscription/{package_id}/pay_stripe_grabpay', [Modules\Superadmin\Http\Controllers\SubscriptionController::class, 'pay_stripe_grabpay']);
     Route::get('/all-subscriptions', [Modules\Superadmin\Http\Controllers\SubscriptionController::class, 'allSubscriptions']);
 
     Route::get('/subscription/{package_id}/register-pay', [Modules\Superadmin\Http\Controllers\SubscriptionController::class, 'registerPay'])->name('register-pay');

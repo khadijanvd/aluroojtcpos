@@ -51,8 +51,7 @@ class PricingController extends Controller
     {
         $interval = $request->input('interval');
 
-        // $packages = Package::listPackages(true, $interval);
-        $packages = Package::listPackages(true);
+        $packages = Package::listPackages(true, $interval);
 
         //Get all module permissions and convert them into name => label
         $permissions = $this->moduleUtil->getModuleData('superadmin_package');

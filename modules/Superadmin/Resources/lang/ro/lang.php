@@ -259,4 +259,9 @@ return [
     'paid_via' => 'Plătit prin',
     'payment_transaction_id' => 'ID-ul tranzacției de plată',
     'remaining' => 'Rămase',
+    'enable_recaptcha' => 'Activează Google reCAPTCHA',
+    'google_recaptcha_key' => 'Cheia site-ului Google reCAPTCHA',
+    'google_recaptcha_secret' => 'Cheia secretă Google reCAPTCHA',
+    'google_recaptcha_version_2' => 'Google reCAPTCHA Version 2',
+    'do_not_allow_disposable_email' => 'Nu permiteți e-mailuri de unică folosință',
 ];

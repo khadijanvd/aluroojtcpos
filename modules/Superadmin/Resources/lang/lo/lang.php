@@ -259,4 +259,9 @@ return [
     'paid_via' => 'ຈ່າຍຜ່ານ',
     'payment_transaction_id' => 'ຫົວໜ່ວຍທົດສອບການຊຳລະ',
     'remaining' => 'ຫົວໜ່ວຍຫົກສັກ',
+    'enable_recaptcha' => 'ເປີດໃຊ້ Google reCAPTCHA',
+    'google_recaptcha_key' => 'ລະຫັດເວັບໄຊ Google reCAPTCHA',
+    'google_recaptcha_secret' => 'ລະຫັດລັບ Google reCAPTCHA',
+    'google_recaptcha_version_2' => 'Google reCAPTCHA Version 2',
+    'do_not_allow_disposable_email' => 'ບໍ່ອະນຸຍາດໃຫ້ໃຊ້ອີເມວທີ່ໃຊ້ຄັ້ງດຽວ',
 ];

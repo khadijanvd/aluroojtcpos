@@ -36,9 +36,7 @@
                     @format_currency($key * $value)
                   </td>
                 </tr>
-                @php
-                  $total += ($key * $value);
-                @endphp
+                @php $total += ((float) $key) * ((float) $value); @endphp
                 @endforeach
               </tbody>
               <tfoot>

@@ -55,7 +55,6 @@ class PackagesController extends Controller
                 $permission_formatted[$details['name']] = $details['label'];
             }
         }
-        $permission_formatted['hasil_invoice_module'] = 'Hasil e-Invoice Module';
 
         return view('superadmin::packages.index')
             ->with(compact('packages', 'permission_formatted'));
@@ -77,11 +76,6 @@ class PackagesController extends Controller
         $businesses = Business::get()->pluck('name', 'id');
 
         $permissions = $this->moduleUtil->getModuleData('superadmin_package');
-        $permissions['HasileInvoice'][0] = [
-            'name' => 'hasil_invoice_module',
-            'label' => 'Hasil e-Invoice Module',
-            'default' => false,
-        ];
 
         return view('superadmin::packages.create')
             ->with(compact('intervals', 'currency', 'permissions', 'businesses'));
@@ -160,11 +154,6 @@ class PackagesController extends Controller
         $intervals = ['days' => __('lang_v1.days'), 'months' => __('lang_v1.months'), 'years' => __('lang_v1.years')];
 
         $permissions = $this->moduleUtil->getModuleData('superadmin_package', true);
-        $permissions['HasileInvoice'][0] = [
-            'name' => 'hasil_invoice_module',
-            'label' => 'Hasil e-Invoice Module',
-            'default' => false,
-        ];
         $businesses = Business::get()->pluck('name', 'id');
 
         return view('superadmin::packages.edit')

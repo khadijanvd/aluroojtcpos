@@ -261,4 +261,9 @@ return [
     'paid_via' => 'Bezahlt über',
     'payment_transaction_id' => 'Zahlungstransaktions-ID',
     'remaining' => 'Verbleibend',
+    'enable_recaptcha' => 'Google reCAPTCHA aktivieren',
+    'google_recaptcha_key' => 'Google reCAPTCHA Website-Schlüssel',
+    'google_recaptcha_secret' => 'Google reCAPTCHA geheimer Schlüssel',
+    'google_recaptcha_version_2' => 'Google reCAPTCHA Version 2',
+    'do_not_allow_disposable_email' => 'Keine Wegwerf-E-Mails zulassen',
 ];
