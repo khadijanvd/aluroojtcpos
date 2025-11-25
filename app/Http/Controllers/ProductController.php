@@ -257,7 +257,7 @@ class ProductController extends Controller
                     }
                 )
                 ->editColumn('product', function ($row) use ($is_woocommerce) {
-                    $product = $row->is_inactive == 1 ? $row->product.' <span class="label bg-gray">'.__('lang_v1.inactive').'</span>' : $row->product;
+                    $product = $row->is_inactive == 1 ? e($row->product).' <span class="label bg-gray">'.__('lang_v1.inactive').'</span>' : e($row->product);
 
                     $product = $row->not_for_selling == 1 ? $product.' <span class="label bg-gray">'.__('lang_v1.not_for_selling').
                         '</span>' : $product;
@@ -1262,6 +1262,12 @@ class ProductController extends Controller
         }
     }
 
+    public function getVarationDetail($variation_id, $location_id){
+        $business_id = request()->session()->get('user.business_id');
+        $product = $this->productUtil->getDetailsFromVariation($variation_id, $business_id, $location_id, null);
+        return $product;
+    }
+
     /**
      * Retrieves products list without variation list
      *
@@ -1349,6 +1355,37 @@ class ProductController extends Controller
             }
             $count = $query2->count();
         }
+        if ($count == 0) {
+            echo 'true';
+            exit;
+        } else {
+            echo 'false';
+            exit;
+        }
+    }
+
+     /**
+     * Checks if product name already exists.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function checkProductName(Request $request)
+    {
+        $business_id = $request->session()->get('user.business_id');
+        $name = $request->input('name');
+        $product_id = $request->input('product_id');
+
+        //check in products table
+        $query = Product::where('business_id', $business_id)
+                        ->where('name', $name);
+        if (! empty($product_id)) {
+            $query->where('id', '!=', $product_id);
+        }
+        $count = $query->count();
+
+        //check in variation table if $count = 0
+        
         if ($count == 0) {
             echo 'true';
             exit;
@@ -1455,8 +1492,16 @@ class ProductController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $business_id = $request->session()->get('user.business_id');
+
+        // check for products quota
+        if(! $this->moduleUtil->isQuotaAvailable('products', $business_id)) {
+            return $output = ['success' => 0,
+                'msg' => __('superadmin::lang.max_products'),
+            ];
+        }
+
         try {
-            $business_id = $request->session()->get('user.business_id');
             $form_fields = ['name', 'brand_id', 'unit_id', 'category_id', 'tax', 'barcode_type', 'tax_type', 'sku',
                 'alert_quantity', 'type', 'sub_unit_ids', 'sub_category_id', 'weight', 'product_description', 'product_custom_field1', 'product_custom_field2', 'product_custom_field3', 'product_custom_field4', 'product_custom_field5', 'product_custom_field6', 'product_custom_field7', 'product_custom_field8', 'product_custom_field9', 'product_custom_field10', 'product_custom_field11', 'product_custom_field12', 'product_custom_field13', 'product_custom_field14', 'product_custom_field15', 'product_custom_field16', 'product_custom_field17', 'product_custom_field18', 'product_custom_field19', 'product_custom_field20'];
 

@@ -1089,6 +1089,8 @@ class TransactionUtil extends Util
         //Customer show_customer
         $customer = Contact::find($transaction->contact_id);
 
+        $output['contact_id'] = $customer->contact_id;
+        $output['contact_name'] = $customer->name;
         $output['customer_info'] = '';
         $output['customer_tax_number'] = '';
         $output['customer_tax_label'] = '';
@@ -1197,6 +1199,10 @@ class TransactionUtil extends Util
             $output['client_id_label'] = ! empty($il->client_id_label) ? $il->client_id_label : '';
             $output['client_id'] = ! empty($customer->contact_id) ? $customer->contact_id : '';
         }
+
+        // added by 
+        $user = \App\User::find($transaction->created_by);
+        $output['added_by'] = $user ? trim("{$user->surname} {$user->first_name} {$user->last_name}") : '';
 
         //Sales person info
         $output['sales_person'] = '';
@@ -1356,7 +1362,7 @@ class TransactionUtil extends Util
         } elseif ($transaction_type == 'sell_return') {
             $parent_sell = Transaction::find($transaction->return_parent_id);
             $lines = $parent_sell->sell_lines;
-
+            $total_line_taxes = 0;
             foreach ($lines as $key => $value) {
                 if (! empty($value->sub_unit_id)) {
                     $formated_sell_line = $this->recalculateSellLineTotals($business_details->id, $value);
@@ -1378,6 +1384,8 @@ class TransactionUtil extends Util
                         $output['taxes'][$tax_group_detail['name']] += $tax_group_detail['calculated_tax'];
                     }
                 }
+
+                $total_line_taxes += ($line['tax_unformatted'] * $line['quantity']);
             }
         }
 
@@ -1412,6 +1420,8 @@ class TransactionUtil extends Util
             $discount = $transaction->discount_amount;
         }
         $output['discount'] = ($discount != 0) ? $this->num_f($discount, $show_currency, $business_details) : 0;
+
+        $output['discount_amount_unformatted'] = $discount;
 
         //reward points
         if ($business_details->enable_rp == 1 && ! empty($transaction->rp_redeemed)) {
@@ -1491,6 +1501,17 @@ class TransactionUtil extends Util
                     $output['all_bal_label'] = $il->prev_bal_label;
                     $output['all_due'] = $this->num_f($all_due, $show_currency, $business_details);
                 }
+            }
+
+            if ($il->show_previous_balance_due == 1) {
+                $output['total_previous_due_label'] = $il->previous_balance_due_label;
+                // previous due should EXCLUDE current sale due
+                $all_due = $this->getContactDue($transaction->contact_id);
+                $previous_due = $all_due - $due;
+                if ($previous_due < 0) {
+                    $previous_due = 0;
+                }
+                $output['total_previous_due'] = ($previous_due == 0) ? 0 : $this->num_f($previous_due, $show_currency, $business_details);
             }
 
             //Get payment details
@@ -1588,7 +1609,10 @@ class TransactionUtil extends Util
 
             if ($zatca_qr) {
                 $total_order_tax = $transaction->tax_amount + $total_line_taxes;
-                $qr_code_text = $this->_zatca_qr_text($business_details->name, $business_details->tax_number_1, $transaction->transaction_date, $transaction->final_total, $total_order_tax);
+
+                $zatca_phase = ! empty($il->common_settings['zatca_phase']) ? $il->common_settings['zatca_phase'] : '';
+                $qr_code_text = $this->_zatca_qr_text($business_details->name, $business_details->tax_number_1, $transaction, $total_order_tax, $zatca_phase);
+                // $qr_code_text = $this->_zatca_qr_text( $transaction);
             } else {
                 $is_label_enabled = ! empty($il->common_settings['show_qr_code_label']) ? true : false;
                 $qr_code_details = [];
@@ -1635,6 +1659,20 @@ class TransactionUtil extends Util
 
                 $qr_code_text = $is_label_enabled ? implode(', ', $qr_code_details) : implode(' ', $qr_code_details);
             }
+
+            if ($transaction->status == 'final') {
+                $output['qr_code_text'] = $qr_code_text;
+            }
+        // add this seprate for sell retuen qr text of zatca
+        }else if(in_array($transaction_type, ['sell_return'])){
+
+            $output['show_qr_code'] = ! empty($il->show_qr_code) ? true : false;
+            $zatca_qr = ! empty($il->common_settings['zatca_qr']) ? true : false;
+            if ($zatca_qr) {
+                $total_order_tax = $transaction->tax_amount + $total_line_taxes;
+                $zatca_phase = ! empty($il->common_settings['zatca_phase']) ? $il->common_settings['zatca_phase'] : '';
+                $qr_code_text = $this->_zatca_qr_text($business_details->name, $business_details->tax_number_1, $transaction, $total_order_tax, $zatca_phase);
+            } 
 
             if ($transaction->status == 'final') {
                 $output['qr_code_text'] = $qr_code_text;
@@ -1922,26 +1960,35 @@ class TransactionUtil extends Util
      *
      * @return string
      */
-    protected function _zatca_qr_text($seller, $tax_number, $invoice_date, $invoice_total_amount, $invoice_tax_amount)
+    protected function _zatca_qr_text($business_details_name, $business_details_tax_number_1, $transaction, $total_order_tax, $zatca_phase)
     {
+        // there is 2 types of pass 1 and 2 if user not set any phase we use phase 1 default
+        if ($zatca_phase == 'phase_2') {
+            $moduleUtil = new ModuleUtil();
+            $qrtext = $moduleUtil->getModuleData('InvoiceQrCode', ['transaction' => $transaction], ['ZatcaIntegrationKsa']);
+            // Check if the key 'ZatcaIntegrationKsa' exists and has a value
+            if (!empty($qrtext) && isset($qrtext['ZatcaIntegrationKsa'])) {
+                return mb_convert_encoding($qrtext['ZatcaIntegrationKsa'], 'UTF-8', 'auto');
+            }
+            return '';
+        }
+
+        // if user not set any phase we use phase 1 default
         $string = '';
-
-        //$seller = 'Salla';
-        //$tax_number = '1234567891';
-        //$invoice_date = '2021-07-12T14:25:09Z';
-        //$invoice_total_amount = '100.00';
-        //$invoice_tax_amount = '15.00';
-
+        $seller = $business_details_name;
+        $tax_number = $business_details_tax_number_1;
+        $invoice_date = $transaction->transaction_date;
+        $invoice_total_amount = $transaction->final_total;
+        $invoice_tax_amount = $total_order_tax;
         $invoice_total_amount = round($invoice_total_amount, 2);
         //$invoice_date = \Carbon::parse($invoice_date)->toIso8601ZuluString();
         $invoice_date = \Carbon::parse($invoice_date)->toIso8601String();
 
-        $string .= $this->toHex(1).$this->toHex(strlen($seller)).($seller);
-        $string .= $this->toHex(2).$this->toHex(strlen($tax_number)).($tax_number);
-        $string .= $this->toHex(3).$this->toHex(strlen($invoice_date)).($invoice_date);
-        $string .= $this->toHex(4).$this->toHex(strlen($invoice_total_amount)).($invoice_total_amount);
-        $string .= $this->toHex(5).$this->toHex(strlen($invoice_tax_amount)).($invoice_tax_amount);
-
+        $string .= $this->toHex(1) . $this->toHex(strlen($seller)) . ($seller);
+        $string .= $this->toHex(2) . $this->toHex(strlen($tax_number)) . ($tax_number);
+        $string .= $this->toHex(3) . $this->toHex(strlen($invoice_date)) . ($invoice_date);
+        $string .= $this->toHex(4) . $this->toHex(strlen($invoice_total_amount)) . ($invoice_total_amount);
+        $string .= $this->toHex(5) . $this->toHex(strlen($invoice_tax_amount)) . ($invoice_tax_amount);
         return base64_encode($string);
     }
 
@@ -2026,6 +2073,10 @@ class TransactionUtil extends Util
                 'line_total_exc_tax' => $this->num_f($line->unit_price * $line->quantity, false, $business_details),
                 'line_total_exc_tax_uf' => $line->unit_price * $line->quantity,
                 'variation_id' => $variation->id,
+
+                // add for zatca pdf
+                'line_discount_amount_uf' => $line->line_discount_amount,
+                'line_discount_type_uf' => $line->line_discount_type,
             ];
 
             $temp = [];
@@ -2221,7 +2272,7 @@ class TransactionUtil extends Util
                 //Field for 2nd column
                 'quantity' => $this->num_f($line->quantity_returned, false, $business_details, true),
                 'units' => $unit_name,
-
+                'tax_unformatted' => $line->item_tax,
                 'unit_price' => $this->num_f($line->unit_price, false, $business_details),
                 'tax' => $this->num_f($line->item_tax, false, $business_details),
                 'tax_name' => ! empty($tax_details) ? $tax_details->name : null,
@@ -2232,6 +2283,17 @@ class TransactionUtil extends Util
 
                 //Fields for 4th column
                 'line_total' => $this->num_f($line->unit_price_inc_tax * $line->quantity_returned, false, $business_details),
+
+                // field for zatca pdf
+                'unit_price_before_discount_uf' => $line->unit_price_before_discount,
+                'line_total_uf' => $line->unit_price_inc_tax * $line->quantity_returned,
+
+                'tax_name' => ! empty($tax_details) ? $tax_details->name : null,
+                'tax_percent' => ! empty($tax_details) ? $tax_details->amount : null,
+                'quantity_uf' => $line->quantity_returned,
+                'unit_price_uf' => $line->unit_price,
+                 'line_discount_amount_uf' => $line->line_discount_amount,
+                 'line_discount_type_uf' => $line->line_discount_type,
             ];
             $line_array['line_discount'] = 0;
 
@@ -3097,7 +3159,7 @@ class TransactionUtil extends Util
 
         $total_amount = $parent_payment->amount;
 
-        $tranaction_payments = [];
+        $transaction_payments = [];
         if ($due_transactions->count()) {
             foreach ($due_transactions as $transaction) {
                 $transaction_before = $transaction->replicate();
@@ -3144,7 +3206,7 @@ class TransactionUtil extends Util
 
                     if ($due <= $total_amount) {
                         $array['amount'] = $due;
-                        $tranaction_payments[] = $array;
+                        $transaction_payments[] = $array;
 
                         //Update transaction status to paid
                         $transaction->payment_status = 'paid';
@@ -3160,7 +3222,7 @@ class TransactionUtil extends Util
                         $this->activityLog($transaction, 'payment_edited', $transaction_before);
                     } else {
                         $array['amount'] = $total_amount;
-                        $tranaction_payments[] = $array;
+                        $transaction_payments[] = $array;
 
                         //Update transaction status to partial
                         $transaction->payment_status = 'partial';
@@ -3174,8 +3236,8 @@ class TransactionUtil extends Util
             }
 
             //Insert new transaction payments
-            if (! empty($tranaction_payments)) {
-                TransactionPayment::insert($tranaction_payments);
+            if (! empty($transaction_payments)) {
+                TransactionPayment::insert($transaction_payments);
             }
         }
 
@@ -4819,6 +4881,19 @@ class TransactionUtil extends Util
                     ->with(['sell_lines', 'payment_lines'])
                     ->first();
 
+         // If ZATCA module is installed and this transaction is successfully synced, prevent deletion
+        $moduleUtil = new ModuleUtil();
+        if ($moduleUtil->isModuleInstalled('ZatcaIntegrationKsa')) {
+             if (!empty($transaction) && $transaction->zatca_status === 'success') {
+                 $output = [
+                     'success' => false,
+                     'msg' => __('lang_v1.invoice_synced_to_zatca_cannot_be_deleted'),
+                 ];
+                 return $output;
+             }
+         }
+ 
+
         if (! empty($transaction)) {
             $log_properities = [
                 'id' => $transaction->id,
@@ -4928,6 +5003,10 @@ class TransactionUtil extends Util
                         'transactions.pay_term_number',
                         'transactions.pay_term_type',
                         'PR.id as return_transaction_id',
+                        'transactions.custom_field_1',
+                        'transactions.custom_field_2',
+                        'transactions.custom_field_3',
+                        'transactions.custom_field_4',
                         DB::raw('SUM(TP.amount) as amount_paid'),
                         DB::raw('(SELECT SUM(TP2.amount) FROM transaction_payments AS TP2 WHERE
                         TP2.transaction_id=PR.id ) as return_paid'),
@@ -5164,7 +5243,7 @@ class TransactionUtil extends Util
                             ->with(['location'])
                             ->select('transactions.*');
 
-        if ($format == 'format_2') {
+        if ($format == 'format_2' || $format == 'format_4') {
             $transaction_query->leftjoin('transaction_payments as tp', 'tp.transaction_id', '=', 'transactions.id')
                             ->addSelect(DB::raw('COALESCE(SUM(tp.amount), 0) as total_paid'))
                             ->groupBy('transactions.id');
@@ -5205,14 +5284,15 @@ class TransactionUtil extends Util
                 'transaction_type' => $transaction->type,
             ];
 
-            if ($format == 'format_2') {
+            if ($format == 'format_2' || $format == 'format_4') {
                 $temp_array['final_total'] = $transaction->final_total;
                 $temp_array['total_due'] = $transaction->final_total - $transaction->total_paid;
                 $temp_array['due_date'] = $transaction->due_date;
                 $temp_array['payment_status'] = $transaction->payment_status;
+                $temp_array['total_paid'] = $transaction->total_paid;
             }
 
-            if ($format == 'format_3') {
+            if ($format == 'format_3' || $format == 'format_4') {
                 foreach ($transaction->sell_lines as $key => $value) {
                     if (! empty($value->sub_unit_id)) {
                         $formated_sell_line = $this->recalculateSellLineTotals($business_id, $value);
@@ -5240,7 +5320,7 @@ class TransactionUtil extends Util
         $purchase_return_sum = $transactions->where('type', 'purchase_return')->sum('final_total');
 
         //Get payment totals between dates
-        if ($format == 'format_1' || $format == 'format_3') {
+        if ($format == 'format_1' || $format == 'format_3' || $format == 'format_4') {
             $payments = $this->__paymentQuery($contact_id, $start, $end, $location_id)
                             ->select('transaction_payments.*', 'bl.name as location_name', 't.type as transaction_type', 't.ref_no', 't.invoice_no')
                             ->get();
@@ -5430,7 +5510,7 @@ class TransactionUtil extends Util
         $total_overall_paid_customer = $overall_total_invoice_paid - $overall_total_sell_return_paid + $overall_total_ob_paid; //Add '+ $overall_total_advance_payment'
 
         $total_overall_paid_supplier = $overall_total_purchase_paid - $overall_total_purchase_return_paid;
-        $overall_due = $total_overall_invoice + $total_overall_purchase - $total_overall_paid_customer - $total_overall_paid_supplier - $overall_ledger_discount;
+        $overall_due = $total_overall_invoice + $total_overall_purchase - $total_overall_paid_customer - $total_overall_paid_supplier;
 
         $output = [
             'ledger' => $ledger,
@@ -5504,7 +5584,11 @@ class TransactionUtil extends Util
         )
             ->leftJoin('business_locations as bl', 't.location_id', '=', 'bl.id')
             ->where('transaction_payments.payment_for', $contact_id)
-            ->whereNot('t.type', 'expense'); // use to not diaplay expense in payment list in ledger
+            // use to not diaplay expense in payment list in ledger
+            ->where(function ($query) {
+                $query->where('t.type', '!=', 'expense')
+                      ->orWhereNull('t.type');
+            }); 
         //->whereNull('transaction_payments.parent_id');
 
         if (! empty($start) && ! empty($end)) {
@@ -6431,5 +6515,20 @@ class TransactionUtil extends Util
         }
 
         return $registers;
+    }
+
+    public function get_sell_line_discount_amount($line_discount_type, $line_discount_amount, $unit_price_before_discount)
+    {
+        $discount_amount = 0;
+
+        if (!empty($line_discount_type) && !empty($line_discount_amount)) {
+            if ($line_discount_type === 'fixed') {
+                $discount_amount = $line_discount_amount;
+            } elseif ($line_discount_type === 'percentage') {
+                $discount_amount = ($unit_price_before_discount * $line_discount_amount) / 100;
+            }
+        }
+
+        return $discount_amount;
     }
 }

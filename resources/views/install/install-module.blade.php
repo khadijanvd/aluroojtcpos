@@ -65,13 +65,13 @@
                         </div>
                     </div>
 
-                    {{-- <div class="col-md-4">
+                    <div class="col-md-4">
                         <div class="form-group">
                           <label for="envato_email">Your Email:</label>
                           <input type="email" name="ENVATO_EMAIL" class="form-control" id="envato_email" placeholder="optional">
                           <p class="help-block">For Newsletter & support</p>
                         </div>
-                    </div> --}}
+                    </div>
 
                     @if($intruction_type == 'cc')
                         @include('install.partials.e_license')

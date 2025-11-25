@@ -97,4 +97,5 @@
      'tax_number2' => 'رقم الضريبة 2',
      'is_active' => 'نشيط',
      'created_by' => 'انشأ من قبل',
+     'additional_number_secondary' => 'الرقم الإضافي/الرقم الثانوي',
  ];

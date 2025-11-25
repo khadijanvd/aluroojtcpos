@@ -298,6 +298,18 @@ class SellPosController extends Controller
     }
 
     /**
+     * Display the POS screen.
+     * @return \Illuminate\View\View
+     */
+    
+    public function posDisplay(){
+        $business_id = request()->session()->get('user.business_id');
+        $business_details = $this->businessUtil->getDetails($business_id);
+        $pos_settings = empty($business_details->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business_details->pos_settings, true);
+        return view('sale_pos.display', compact('pos_settings'));
+    }
+
+    /**
      * Store a newly created resource in storage.
      *
      * @param  \Illuminate\Http\Request  $request
@@ -581,6 +593,12 @@ class SellPosController extends Controller
 
                     //Auto send notification
                     $whatsapp_link = $this->notificationUtil->autoSendNotification($business_id, 'new_sale', $transaction, $transaction->contact);
+
+                    // zatca instant sync if status final type sell
+                    if($transaction->type == 'sell'){
+                            $this->moduleUtil->getModuleData('after_sales', ['transaction' => $transaction]);
+                    }
+
                 }
 
                 if (!empty($transaction->sales_order_ids)) {
@@ -592,6 +610,8 @@ class SellPosController extends Controller
                 Media::uploadMedia($business_id, $transaction, $request, 'documents');
 
                 $this->transactionUtil->activityLog($transaction, 'added');
+
+                
 
                 DB::commit();
 
@@ -801,6 +821,10 @@ class SellPosController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        if (!$this->moduleUtil->isSubscribed($business_id)) {
+            return $this->moduleUtil->expiredResponse();
+        }
+
         //Check if the transaction can be edited or not.
         $edit_days = request()->session()->get('business.transaction_edit_days');
         if (!$this->transactionUtil->canBeEdited($id, $edit_days)) {
@@ -830,6 +854,15 @@ class SellPosController extends Controller
             ->where('type', 'sell')
             ->with(['price_group', 'types_of_service'])
             ->findorfail($id);
+
+        // If ZATCA module is installed and this transaction is successfully synced, prevent edit
+        $moduleUtil = new ModuleUtil();
+        if ($moduleUtil->isModuleInstalled('ZatcaIntegrationKsa')) {
+            if (!empty($transaction) && $transaction->zatca_status === 'success') {
+                return back()->with('status', ['success' => 0,
+                    'msg' => __('lang_v1.invoice_synced_to_zatca_cannot_be_edited')]);
+            }
+        }
 
         $location_id = $transaction->location_id;
         $business_location = BusinessLocation::find($location_id);
@@ -1130,6 +1163,15 @@ class SellPosController extends Controller
                 $rp_earned_before = $transaction_before->rp_earned;
                 $rp_redeemed_before = $transaction_before->rp_redeemed;
 
+                // If ZATCA module is installed and this transaction is successfully synced, prevent update
+                $moduleUtil = new ModuleUtil();
+                if ($moduleUtil->isModuleInstalled('ZatcaIntegrationKsa')) {
+                    if (!empty($transaction_before) && $transaction_before->zatca_status === 'success') {
+                        return back()->with('status', ['success' => 0,
+                            'msg' => __('lang_v1.invoice_synced_to_zatca_cannot_be_edited')]);
+                    }
+                }
+
                 if ($transaction_before->is_direct_sale == 1) {
                     $is_direct_sale = true;
                 }
@@ -1393,6 +1435,12 @@ class SellPosController extends Controller
 
                     //Auto send notification
                     $whatsapp_link = $this->notificationUtil->autoSendNotification($business_id, 'new_sale', $transaction, $transaction->contact);
+
+                    // zatca instant sync if status final type sell
+                    if($input['status'] == 'final'){
+                        $this->moduleUtil->getModuleData('after_sales', ['transaction' => $transaction]);
+                    }
+
                 }
 
                 $log_properties = [];
@@ -1581,7 +1629,7 @@ class SellPosController extends Controller
                 $quantity = $sell_line->quantity - $sell_line->so_quantity_invoiced;
                 $sell_line->qty_available = $quantity;
                 $sell_line->formatted_qty_available = $this->transactionUtil->num_f($quantity);
-                $sell_line_row = $this->getSellLineRow($sell_line->variation_id, $sales_order->location_id, $quantity, $row_count, true, $sell_line);
+                $sell_line_row = $this->getSellLineRow($sell_line->variation_id, $sales_order->location_id, $quantity, $row_count, true, false, $sell_line);
                 $html .= $sell_line_row['html_content'];
                 $row_count++;
             }
@@ -1593,8 +1641,8 @@ class SellPosController extends Controller
             'sales_order' => $sales_order,
         ];
     }
-
-    private function getSellLineRow($variation_id, $location_id, $quantity, $row_count, $is_direct_sell, $so_line = null)
+    // is_serial_no to display serial number in sale screen
+    private function getSellLineRow($variation_id, $location_id, $quantity, $row_count, $is_direct_sell, $is_serial_no, $so_line = null)
     {
         $business_id = request()->session()->get('user.business_id');
         $business_details = $this->businessUtil->getDetails($business_id);
@@ -1696,7 +1744,7 @@ class SellPosController extends Controller
             }
 
             $output['html_content'] = view('sale_pos.product_row')
-                ->with(compact('product', 'row_count', 'tax_dropdown', 'enabled_modules', 'pos_settings', 'sub_units', 'discount', 'waiters', 'edit_discount', 'edit_price', 'purchase_line_id', 'warranties', 'quantity', 'is_direct_sell', 'so_line', 'is_sales_order', 'last_sell_line'))
+                ->with(compact('product', 'row_count', 'tax_dropdown', 'enabled_modules', 'pos_settings', 'sub_units', 'discount', 'waiters', 'edit_discount', 'edit_price', 'purchase_line_id', 'warranties', 'quantity', 'is_direct_sell', 'so_line', 'is_sales_order', 'last_sell_line', 'is_serial_no'))
                 ->render();
         }
 
@@ -1743,6 +1791,11 @@ class SellPosController extends Controller
                 $is_direct_sell = true;
             }
 
+            $is_serial_no = false;
+            if (request()->get('is_serial_no') == 'true') {
+                $is_serial_no = true;
+            }
+
             if ($variation_id == 'null' && !empty($weighing_barcode)) {
                 $product_details = $this->__parseWeighingBarcode($weighing_barcode);
                 if ($product_details['success']) {
@@ -1756,7 +1809,7 @@ class SellPosController extends Controller
                 }
             }
 
-            $output = $this->getSellLineRow($variation_id, $location_id, $quantity, $row_count, $is_direct_sell);
+            $output = $this->getSellLineRow($variation_id, $location_id, $quantity, $row_count, $is_direct_sell, $is_serial_no);
 
             if ($this->transactionUtil->isModuleEnabled('modifiers') && !$is_direct_sell) {
                 $variation = Variation::find($variation_id);
@@ -1851,11 +1904,14 @@ class SellPosController extends Controller
             $query->where('transactions.sub_type', null);
         }
 
+        // Retrieve the limit for displaying recent transactions from the configuration
+        $limit = config('constants.pos_recent_transactions_display_limit', 10);
+        
         $transactions = $query->orderBy('transactions.created_at', 'desc')
             ->groupBy('transactions.id')
             ->select('transactions.*')
             ->with(['contact', 'table'])
-            ->limit(10)
+            ->limit($limit)
             ->get();
 
         return view('sale_pos.partials.recent_transactions')

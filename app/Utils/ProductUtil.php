@@ -530,6 +530,7 @@ class ProductUtil extends Util
             'p.barcode_type',
             'vld.qty_available',
             'variations.default_sell_price',
+            'variations.default_purchase_price',
             'variations.sell_price_inc_tax',
             'variations.id as variation_id',
             'variations.combo_variations',  //Used in combo products
@@ -1733,10 +1734,20 @@ class ProductUtil extends Util
             $query->addSelect('pl.id as purchase_line_id', 'pl.lot_number');
         }
 
-        $query->groupBy('variations.id');
+        $data = $query->groupBy('variations.id')
+             ->orderBy('VLD.qty_available', 'desc')
+             ->get();
 
-        return $query->orderBy('VLD.qty_available', 'desc')
-                        ->get();
+        // 🔐 Escape `name`, `variation`, `sub_sku`
+        $data->transform(function ($item) {
+            $item->name = e($item->name);
+            $item->variation = e($item->variation);
+            $item->sub_sku = e($item->sub_sku);
+            return $item;
+        });
+
+        return $data;
+
     }
 
     public function getProductStockDetails($business_id, $filters, $for)
