@@ -47,6 +47,26 @@
                     ) !!}
                 </div>
             </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    {!! Form::label('user_id', __('user.users') . ':') !!}
+                    {!! Form::select('user_id', $users, null, [
+                        'class' => 'form-control select2',
+                        'style' => 'width:100%',
+                        'placeholder' => __('lang_v1.all'),
+                    ]) !!}
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    {!! Form::label('date_range_filter', __('messages.filter_by_date') . ':') !!}
+                    {!! Form::text('date_range_filter', null, [
+                        'class' => 'form-control',
+                        'placeholder' => __('messages.filter_by_date'),
+                        'readonly' => true,
+                    ]) !!}
+                </div>
+            </div>
         @endcomponent
         @component('components.widget')
             <div class="box-tools tw-flex tw-justify-end tw-gap-2.5 tw-mb-4">
@@ -77,6 +97,9 @@
                             @lang('hms::lang.customer')
                         </th>
                         <th>
+                            @lang('user.users')
+                        </th>
+                        <th>
                             @lang('hms::lang.status')
                         </th>
                         <th>
@@ -102,6 +125,16 @@
                         </th>
                     </tr>
                 </thead>
+                <tfoot>
+                    <tr class="bg-gray font-17 footer-total text-center">
+                        <td colspan="7"><strong>@lang('sale.total'):</strong></td>
+                        <td class="footer_total_amount"></td>
+                        <td class="footer_total_paid"></td>
+                        <td class="footer_total_remaining"></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                </tfoot>
             </table>
         @endcomponent
         <!-- Add HMS Extra Modal -->
@@ -129,10 +162,17 @@
                             d.customer_id = $('#customer_id').val();
                             d.status = $('#status').val();
                             d.payment_status = $('#filter_payment_status').val();
+                            d.user_id = $('#user_id').val();
+                            
+                            // Add date range filter
+                            if ($('#date_range_filter').val()) {
+                                d.start_date = $('#date_range_filter').data('daterangepicker').startDate.format('YYYY-MM-DD');
+                                d.end_date = $('#date_range_filter').data('daterangepicker').endDate.format('YYYY-MM-DD');
+                            }
                         },
                     },
                     aaSorting: [
-                        [9, 'desc']
+                        [11, 'desc']
                     ],
                     columns: [{
                             data: 'ref_no',
@@ -147,6 +187,10 @@
                         {
                             data: 'c_name',
                             name: 'c.name',
+                        },
+                        {
+                            data: 'user_name',
+                            name: 'u.first_name',
                         },
                         {
                             data: 'status',
@@ -184,9 +228,37 @@
                             sorting: false,
                         }
                     ],
+                    "footerCallback": function(row, data, start, end, display) {
+                        var footer_total_amount = 0;
+                        var footer_total_paid = 0;
+                        var footer_total_remaining = 0;
+                        
+                        for (var r in data) {
+                            footer_total_amount += $(data[r].final_total).data('orig-value') ? parseFloat($(data[r].final_total).data('orig-value')) : 0;
+                            footer_total_paid += $(data[r].total_paid).data('orig-value') ? parseFloat($(data[r].total_paid).data('orig-value')) : 0;
+
+                            footer_total_remaining += $(data[r].total_remaining).data('orig-value') ? parseFloat($(data[r].total_remaining).data('orig-value')) : 0;
+                        }
+
+                        $('.footer_total_amount').html(__currency_trans_from_en(footer_total_amount));
+                        $('.footer_total_paid').html(__currency_trans_from_en(footer_total_paid));
+
+                        $('.footer_total_remaining').html(__currency_trans_from_en(footer_total_remaining));
+                    },
                 });
 
-                $(document).on('change', '#customer_id, #status, #filter_payment_status', function() {
+                // Initialize date range picker
+                $('#date_range_filter').daterangepicker(dateRangeSettings, function(start, end) {
+                    $('#date_range_filter').val(start.format(moment_date_format) + ' ~ ' + end.format(moment_date_format));
+                    bookings_table.ajax.reload();
+                });
+                
+                $('#date_range_filter').on('cancel.daterangepicker', function(ev, picker) {
+                    $('#date_range_filter').val('');
+                    bookings_table.ajax.reload();
+                });
+
+                $(document).on('change', '#customer_id, #status, #filter_payment_status, #user_id', function() {
                     bookings_table.ajax.reload();
                 });
 

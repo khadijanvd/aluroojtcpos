@@ -15,6 +15,7 @@
                             'files' => true,
                         ]) !!}
                         <input type="hidden" name="total_booking_amount" id="final_total_input">
+                        <input type="hidden" name="total_before_tax" id="total_before_tax">
                         <input type="hidden" name="total_discount" id="total_discount">
                         <input type="hidden" name="coupon_id" id="coupon_id">
                         <input type="hidden" name="discount_type" id="discount_type">
@@ -134,38 +135,98 @@
                         <div class="clearfix"></div>
                        <div class="col-md-6">
                             <div class="form-group">
-                            {!! Form::label('id_proof', ($settings->id_proof_label_1 ?? __('hms::lang.id_proof_1')) . ':') !!}
+                            {!! Form::label('id_proof', ($settings?->id_proof_label_1 ?? __('hms::lang.id_proof_1')) . ':') !!}
 
                                 {!! Form::file('id_proof_1[]', [
                                     'id' => 'id_proof',
                                     'accept' => 'image/*, application/pdf',
                                     'multiple' => true,
                                     'class' => 'upload-element',
-                                    'required' => $settings->is_id_proof_1_required ? 'required' : null,
+                                    'required' => ($settings && isset($settings->is_id_proof_1_required) && $settings->is_id_proof_1_required) ? 'required' : null,
                                 ]) !!}
                             </div>
                        </div>
                        <div class="col-md-6">
                             <div class="form-group">
-                                {!! Form::label('id_proof_2', ($settings->id_proof_label_2 ?? __('hms::lang.id_proof_2')) . ':') !!}
+                                {!! Form::label('id_proof_2', ($settings?->id_proof_label_2 ?? __('hms::lang.id_proof_2')) . ':') !!}
                                 {!! Form::file('id_proof_2[]', [
                                     'id' => 'id_proof_2',
                                     'accept' => 'image/*, application/pdf',
                                     'multiple' => true,
                                     'class' => 'upload-element',
-                                    'required' => $settings->is_id_proof_2_required ? 'required' : null,
+                                    'required' => ($settings && isset($settings->is_id_proof_2_required) && $settings->is_id_proof_2_required) ? 'required' : null,
                                 ]) !!}
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
-                                {!! Form::label('id_proof_3', ($settings->id_proof_label_3 ?? __('hms::lang.id_proof_3')) . ':') !!}
+                                {!! Form::label('id_proof_3', ($settings?->id_proof_label_3 ?? __('hms::lang.id_proof_3')) . ':') !!}
                                 {!! Form::file('id_proof_3[]', [
                                     'id' => 'id_proof_3',
                                     'accept' => 'image/*, application/pdf',
                                     'multiple' => true,
                                     'class' => 'upload-element',
-                                    'required' => $settings->is_id_proof_3_required ? 'required' : null,
+                                    'required' => ($settings && isset($settings->is_id_proof_3_required) && $settings->is_id_proof_3_required) ? 'required' : null,
+                                ]) !!}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-12">
+                            <hr>
+                        </div>
+                        <div class="clearfix"></div>
+                        
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {!! Form::label('hms_reason_for_trip', __('hms::lang.reason_for_trip') . ':') !!}
+                                {!! Form::textarea('hms_reason_for_trip', null, [
+                                    'class' => 'form-control',
+                                    'placeholder' => __('hms::lang.reason_for_trip'),
+                                    'rows' => 3,
+                                ]) !!}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {!! Form::label('hms_means_of_transport', __('hms::lang.means_of_transport') . ':') !!}
+                                {!! Form::select('hms_means_of_transport', [
+                                    'car' => __('hms::lang.car'),
+                                    'motorcycle' => __('hms::lang.motorcycle'),
+                                    'plane' => __('hms::lang.plane'),
+                                    'train' => __('hms::lang.train'),
+                                    'bus' => __('hms::lang.bus'),
+                                    'taxi' => __('hms::lang.taxi'),
+                                    'other' => __('hms::lang.other'),
+                                ], null, [
+                                    'class' => 'form-control',
+                                    'placeholder' => __('hms::lang.means_of_transport'),
+                                ]) !!}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {!! Form::label('hms_vehicle_registration_number', __('hms::lang.vehicle_registration_number') . ':') !!}
+                                {!! Form::text('hms_vehicle_registration_number', null, [
+                                    'class' => 'form-control',
+                                    'placeholder' => __('hms::lang.vehicle_registration_number'),
+                                ]) !!}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {!! Form::label('hms_place_of_origin', __('hms::lang.place_of_origin') . ':') !!}
+                                {!! Form::text('hms_place_of_origin', null, [
+                                    'class' => 'form-control',
+                                    'placeholder' => __('hms::lang.place_of_origin'),
+                                ]) !!}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {!! Form::label('hms_final_destination', __('hms::lang.final_destination') . ':') !!}
+                                {!! Form::text('hms_final_destination', null, [
+                                    'class' => 'form-control',
+                                    'placeholder' => __('hms::lang.final_destination'),
                                 ]) !!}
                             </div>
                         </div>
@@ -185,7 +246,6 @@
                                             <th>@lang('hms::lang.no_of_adult')</th>
                                             <th>@lang('hms::lang.no_of_child')</th>
                                             <th>@lang('hms::lang.price')</th>
-                                            <th>@lang('hms::lang.total')</th>
                                             <th>@lang('messages.action')</th>
                                         </tr>
                                     </thead>
@@ -262,14 +322,55 @@
                             </div>
                         </div>
                         <div class="row">
-                            <hr>
                             <div class="col-xs-6">
+                                <strong>@lang('hms::lang.booking_tax') :</strong>
+                            </div>
+                            <div class="col-xs-6 text-right">
+                                <strong class="total_tax_show">0.00</strong>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <hr>
+                            <div class="col-xs-12">
                                 <div class="form-group">
-                                    {!! Form::number('discount_percent', null, [
+                                    <div class="radio-inline">
+                                        <label>
+                                            <input type="radio" name="discount_type_radio" value="percentage" checked>
+                                            @lang('hms::lang.percentage')
+                                        </label>
+                                    </div>
+                                    <div class="radio-inline">
+                                        <label>
+                                            <input type="radio" name="discount_type_radio" value="fixed">
+                                            @lang('hms::lang.fixed_amount')
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-xs-12">
+                                <div class="form-group">
+                                    {!! Form::number('discount_amount', null, [
                                         'class' => 'form-control',
-                                        'id' => 'discount_percent',
+                                        'id' => 'discount_amount',
                                         'placeholder' => __('hms::lang.discount_percent'),
                                     ]) !!}
+                                </div>
+                            </div>
+                        </div>
+                       
+                        <div class="row">
+                            <div class="col-xs-12">
+                                <div class="form-group">
+                                    {!! Form::label('tax_rate_id', __('hms::lang.booking_tax') . ':') !!}
+                                    {!! Form::select('tax_rate_id', $taxes['tax_rates'], '', [
+                                        'class' => 'form-control select2',
+                                        'id' => 'tax_rate_id',
+                                        'placeholder' => __('messages.please_select'),
+                                        'data-default' => ''
+                                    ], $taxes['attributes']) !!}
+                                    <input type="hidden" name="tax_calculation_amount" id="tax_calculation_amount" value="0">
                                 </div>
                             </div>
                         </div>
@@ -503,6 +604,14 @@
             var row = null;
             var coupon_id = null;
             var discount_type = null;
+            
+            // Translation strings for status
+            var statusTranslations = {
+                'pending': "{{ __('hms::lang.pending') }}",
+                'confirmed': "{{ __('hms::lang.confirmed') }}",
+                'cancelled': "{{ __('hms::lang.cancelled') }}",
+                'status': "{{ __('hms::lang.status') }}"
+            };
 
             $('.add-room').on('click', function(e) {
                 e.preventDefault();
@@ -603,7 +712,8 @@
             $('.date_picker').datetimepicker({
                 format: moment_date_format,
                 ignoreReadonly: true,
-                defaultDate: currentDateTime
+                defaultDate: currentDateTime,
+                locale: app_locale,
             });
 
             var bookingDate = "{{ request()->input('booking_date') }}";
@@ -614,12 +724,14 @@
                     ignoreReadonly: true,
                     defaultDate: currentDateTime,
                     minDate: currentDateTime,
+                    locale: app_locale,
                 });
             } else {
                 $('.departure_date').datetimepicker({
                     format: moment_date_format,
                     ignoreReadonly: true,
                     defaultDate: currentDateTime,
+                    locale: app_locale,
                 });
             }
 
@@ -784,24 +896,20 @@
             $('.status').on('change', function() {
                 if ($(this).val() == 'cancelled') {
                     $('.status-heading').css('background-color', 'red');
-                    $('.status_value').html("Cancelled");
+                    $('.status_value').html(statusTranslations.cancelled);
                 } else if ($(this).val() == 'confirmed') {
-                    $('.status_value').html("Confirmed");
+                    $('.status_value').html(statusTranslations.confirmed);
                     $('.status-heading').css('background-color', 'green');
                 } else if ($(this).val() == 'pending') {
                     $('.status-heading').css('background-color', 'yellow');
-                    $('.status_value').html("Pending")
+                    $('.status_value').html(statusTranslations.pending)
                 } else {
                     $('.status-heading').css('background-color', '#f5f5f5');
-                    $('.status_value').html("Status")
+                    $('.status_value').html(statusTranslations.status)
                 }
             })
 
             $('.apply_coupon').on('click', function() {
-                calculateAllPrice();
-            });
-
-            $(document).on('change', '.room_price', function() {
                 calculateAllPrice();
             });
 
@@ -863,8 +971,7 @@
 
                         var total_price = calculateDays() * price;
                         // tr.find('.price-td').text(total_price.toFixed(0));
-                        tr.find('.price-td').text(__currency_trans_from_en(total_price.toFixed(2),
-                            true));
+                        tr.find('.price-td').text(__currency_trans_from_en(total_price, true));
                         tr.find('input[name^="rooms["][name$="][total_price]"]').val(total_price);
                         room_price += total_price;
                         person += parseFloat(tr.find(
@@ -906,28 +1013,49 @@
                 var room_price = parseFloat(room_price);
 
                 // input field discount logic
-
-                if ($('#discount_percent').val() != '' && $('#discount_percent').val() > 0) {
-                    discount = ($('#discount_percent').val() * (extra + room_price) / 100)
+                var discountType = $('input[name="discount_type_radio"]:checked').val();
+                var discountValue = $('#discount_amount').val();
+                
+                if (discountValue != '' && discountValue > 0) {
+                    if (discountType === 'percentage') {
+                        discount = (discountValue * (extra + room_price) / 100);
+                        $('#discount_type').val('percentage');
+                        $('#total_discount').val(discountValue);
+                    } else if (discountType === 'fixed') {
+                        discount = parseFloat(discountValue);
+                        $('#discount_type').val('fixed');
+                        $('#total_discount').val(discountValue);
+                    }
                     total_discount = discount;
                     coupon_id = null;
-                    $('#discount_type').val('Percentage');
-                    $('#total_discount').val($('#discount_percent').val());
-                    $('.total_discount_show').text(__currency_trans_from_en(total_discount.toFixed(2), true));
+                    $('.total_discount_show').text(__currency_trans_from_en(total_discount, true));
                 }
 
-                total = extra + room_price - total_discount;
+                // Calculate tax
+                var tax_amount = 0;
+                var subtotal = extra + room_price - total_discount;
+                
+                if ($('#tax_rate_id').val() != '') {
+                    var tax_rate = parseFloat($('#tax_rate_id option:selected').data('rate') || 0);
+                    tax_amount = (subtotal * tax_rate) / 100;
+                }
+                
+                total = subtotal + tax_amount;
                 $('#final_total_input').val(total);
+                $('#total_before_tax').val(extra + room_price);
                 $('.payment-amount').val(total);
+                
+                // Update tax display
+                $('.total_tax_show').text(__currency_trans_from_en(tax_amount, true));
+                $('#tax_calculation_amount').val(tax_amount);
 
 
                 if ($('#coupon_code').val() != '') {
                     if (total_discount > 0) {
                         $('#coupon_id').val(coupon_id);
-                        $('#discount_type').val('Fixed');
+                        $('#discount_type').val('fixed');
                         $('#total_discount').val(total_discount);
-                        $('.total_discount_show').text(__currency_trans_from_en(total_discount.toFixed(2),
-                            true));
+                        $('.total_discount_show').text(__currency_trans_from_en(total_discount, true));
                         $('.coupon-box').show();
                         $('.coupon-box').html("{{ __('hms::lang.applied_successfully') }}").css({
                             'font-weight': 'bold',
@@ -949,18 +1077,17 @@
                     $('#coupon_id').val(null);
                     $('.coupon-box').hide();
 
-                    if ($('#discount_percent').val() == '') {
+                    if ($('#discount_amount').val() == '') {
                         $('#discount_type').val(null);
                         $('#total_discount').val(null);
-                        $('.total_discount_show').text(__currency_trans_from_en(total_discount.toFixed(2),
-                            true));
+                        $('.total_discount_show').text(__currency_trans_from_en(total_discount, true));
                     }
                 }
 
 
-                $('.total').text(__currency_trans_from_en(total.toFixed(2), true));
-                $('.extra_price').text(__currency_trans_from_en(extra_amount.toFixed(2), true));
-                $('.room_price').text(__currency_trans_from_en(room_price.toFixed(2), true));
+                $('.total').text(__currency_trans_from_en(total, true));
+                $('.extra_price').text(__currency_trans_from_en(extra_amount, true));
+                $('.room_price').text(__currency_trans_from_en(room_price, true));
 
                 calculate_balance_due();
             }
@@ -1311,28 +1438,42 @@
                 });
             }
 
-            $("#discount_percent").keyup(function() {
+            // Handle discount type radio button changes
+            $('input[name="discount_type_radio"]').change(function() {
+                var selectedType = $(this).val();
+                var discountInput = $('#discount_amount');
+                
+                if (selectedType === 'percentage') {
+                    discountInput.attr('placeholder', "{{ __('hms::lang.discount_percent') }}");
+                } else if (selectedType === 'fixed') {
+                    discountInput.attr('placeholder', "{{ __('hms::lang.discount_amount') }}");
+                }
+                
+                calculateAllPrice();
+            });
 
+            $("#discount_amount").keyup(function() {
                 if ($(this).val() > 0) {
                     $('#coupon_code').prop('disabled', true);
                     calculateAllPrice();
                 } else {
                     calculateAllPrice();
                     $('#coupon_code').prop('disabled', false);
-
                 }
-
             });
 
             $("#coupon_code").keyup(function() {
-
                 if ($(this).val() != '') {
-                    $('#discount_percent').prop('disabled', true);
+                    $('#discount_amount').prop('disabled', true);
                 } else {
-                    $('#discount_percent').prop('disabled', false);
+                    $('#discount_amount').prop('disabled', false);
                     calculateAllPrice();
                 }
+            });
 
+            // Tax rate change event
+            $("#tax_rate_id").change(function() {
+                calculateAllPrice();
             });
 
             // {{-- payment code  --}}

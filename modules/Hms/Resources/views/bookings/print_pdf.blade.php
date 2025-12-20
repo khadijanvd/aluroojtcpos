@@ -114,6 +114,7 @@
             <th>@lang('hms::lang.booking_Id'):</th>
             <th>@lang('hms::lang.arrival_date_time'):</th>
             <th>@lang('hms::lang.departure_date_time'):</th>
+            <th>@lang('hms::lang.nights'):</th>
 
             @if (!empty($transaction->check_in))
                 <th>@lang('hms::lang.check_in'):</th>
@@ -135,6 +136,9 @@
             <td style="padding-top: 8">
                 {{ @format_datetime($transaction->hms_booking_departure_date_time) }}
             </td>
+            <td style="padding-top: 8">
+                {{ $no_of_nights }} {{ $no_of_nights == 1 ? __('hms::lang.night') : __('hms::lang.nights') }}
+            </td>
             @if (!empty($transaction->check_in))
                 <td style="padding-top: 8">
                     {{ @format_datetime($transaction->check_in) }}
@@ -146,7 +150,15 @@
                 </td>
             @endif
             <td style="padding-top: 8">
-                {{ ucfirst($transaction->status) }}
+                @if($transaction->status == 'confirmed')
+                    {{ __('hms::lang.confirmed') }}
+                @elseif($transaction->status == 'pending')
+                    {{ __('hms::lang.pending') }}
+                @elseif($transaction->status == 'cancelled')
+                    {{ __('hms::lang.cancelled') }}
+                @else
+                    {{ ucfirst($transaction->status) }}
+                @endif
             </td>
         </tr>
     </table>
@@ -214,6 +226,7 @@
             <th>@lang('hms::lang.room_no')</th>
             <th>@lang('hms::lang.no_of_adult')</th>
             <th>@lang('hms::lang.no_of_child')</th>
+            <th>@lang('hms::lang.price_per_night')</th>
             <th>@lang('hms::lang.price')</th>
         </tr>
         @foreach ($booking_rooms as $room)
@@ -230,6 +243,9 @@
                 </td>
                 <td style="padding-top: 8">
                     {{ $room->childrens }}
+                </td>
+                <td style="padding-top: 8">
+                    @format_currency($room->price)
                 </td>
                 <td style="padding-top: 8">
                     @format_currency($room->total_price)
@@ -257,10 +273,22 @@
     </table>
 </div>
 
-@php
-    $discount_percent_disable = 0;
+@php 
+    // Determine discount type and calculate actual discount amount
+    $discount_type = $transaction->discount_type; // Default
+    $discount_display_value = 0;
+    
+    // If coupon is applied, use discount_amount directly
     if (!empty($transaction->hms_coupon_id)) {
-        $discount_percent_disable = 1;
+        $discount_display_value = $transaction->discount_amount;
+    } else {
+        if ($transaction->discount_type == 'percentage') {
+            $discount_type = 'percentage';
+            $discount_display_value = ($transaction->discount_amount / 100) * $transaction->total_before_tax;
+        } else {
+            $discount_type = 'fixed';
+            $discount_display_value = $transaction->discount_amount;
+        }
     }
 @endphp
 
@@ -269,10 +297,17 @@
         <tr>
             <th>@lang('hms::lang.room_price'):</th>
             <th>@lang('hms::lang.extra_price'):</th>
-            @if ($discount_percent_disable == 0 && $transaction->discount_amount > 0)
-                <th>@lang('hms::lang.discount'): ({{ number_format($transaction->discount_amount, 2) }} % )</th>
+            @if ($discount_display_value > 0)
+                @if ($discount_type == 'percentage')
+                    <th>@lang('hms::lang.discount'): ({{ number_format($transaction->discount_amount, 2) }} % )</th>
+                @else
+                    <th>@lang('hms::lang.discount'):</th>
+                @endif
             @else
                 <th>@lang('hms::lang.discount'):</th>
+            @endif
+            @if($transaction->tax_amount > 0)
+                <th>@lang('hms::lang.booking_tax'):</th>
             @endif
             <th>@lang('hms::lang.total'):</th>
             <th>@lang('hms::lang.total_paid'):</th>
@@ -285,13 +320,18 @@
             <td style="padding-top: 8">
                 @format_currency($transaction->extra_price)
             </td>
-            @if ($discount_percent_disable == 0 && $transaction->discount_amount > 0)
+            <td style="padding-top: 8">
+                @format_currency($discount_display_value)
+                @if (!empty($transaction->hms_coupon_id) && !empty($transaction->coupon_code))
+                    <br><small>({{ $transaction->coupon_code }})</small>
+                @endif
+            </td>
+            @if($transaction->tax_amount > 0)
                 <td style="padding-top: 8">
-                    @format_currency(($transaction->discount_amount * ($transaction->room_price + $transaction->extra_price)) / 100)
-                </td>
-            @else
-                <td style="padding-top: 8">
-                    @format_currency($transaction->discount_amount)
+                    @format_currency($transaction->tax_amount)
+                    @if(!empty($transaction->tax) && !empty($transaction->tax->name))
+                        <br><small>({{ $transaction->tax->name }})</small>
+                    @endif
                 </td>
             @endif
 
@@ -307,10 +347,73 @@
         </tr>
     </table>
 </div>
+
+@if(!empty($transaction->payment_lines) && count($transaction->payment_lines) > 0)
+<div class="width-100 box mb-10">
+    <table class="no-border table-pdf">
+        <thead>
+            <tr>
+                <th colspan="6">@lang('sale.payment_info')</th>
+            </tr>
+            <tr>
+                <th>#</th>
+                <th>@lang('messages.date')</th>
+                <th>@lang('purchase.ref_no')</th>
+                <th>@lang('sale.amount')</th>
+                <th>@lang('sale.payment_mode')</th>
+                <th>@lang('sale.payment_note')</th>
+            </tr>
+        </thead>
+        <tbody>
+            @php
+                $total_paid = 0;
+            @endphp
+            @foreach($transaction->payment_lines as $payment_line)
+                @php
+                    if($payment_line->is_return == 1){
+                        $total_paid -= $payment_line->amount;
+                    } else {
+                        $total_paid += $payment_line->amount;
+                    }
+                @endphp
+                <tr>
+                    <td style="padding-top: 8">{{ $loop->iteration }}</td>
+                    <td style="padding-top: 8">{{ @format_date($payment_line->paid_on) }}</td>
+                    <td style="padding-top: 8">{{ $payment_line->payment_ref_no }}</td>
+                    <td style="padding-top: 8">@format_currency($payment_line->amount)</td>
+                    <td style="padding-top: 8">
+                        {{ $payment_types[$payment_line->method] ?? $payment_line->method }}
+                        @if($payment_line->is_return == 1)
+                            <br/>
+                            <small>(@lang('lang_v1.change_return'))</small>
+                        @endif
+                    </td>
+                    <td style="padding-top: 8">
+                        @if($payment_line->note) 
+                            {{ ucfirst($payment_line->note) }}
+                        @else
+                            --
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+</div>
+@endif
+
+@if (!empty($settings->booking_pdf->text_after_table))
+<div class="width-100 box mb-10">
+    <div class="content-div">
+        {!! $settings->booking_pdf->text_after_table !!}
+    </div>
+</div>
+@endif
+
 <footer class="container-fluid text-center" style="position: absolute; bottom: 80; width: 90%;">
     <div class="row">
         <div class="col-xs-12">
-            <div class="your-div">
+            <div class="footer-content">
 
                 @if (!empty($settings->booking_pdf->footer_text))
                     <div>

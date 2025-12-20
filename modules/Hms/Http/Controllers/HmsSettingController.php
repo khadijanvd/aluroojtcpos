@@ -208,6 +208,7 @@ class HmsSettingController extends Controller
 
             $hms_settings['booking_pdf']['footer_text'] = $request->footer_text;
             $hms_settings['booking_pdf']['address'] = $request->address;
+            $hms_settings['booking_pdf']['text_after_table'] = $request->text_after_table;
             $hms_settings['booking_pdf']['phone'] = $request->phone;
             $hms_settings['booking_pdf']['email'] = $request->email;
             $hms_settings['booking_pdf']['website'] = $request->website;

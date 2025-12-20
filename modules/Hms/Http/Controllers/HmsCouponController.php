@@ -48,7 +48,7 @@ class HmsCouponController extends Controller
             return Datatables::of($extra)
                 ->editColumn('created_at', '{{@format_datetime($created_at)}}')
                 ->addColumn('action', function ($row) {
-                    $html = '<a type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-primary btn-modal-extra " href="' . action([\Modules\Hms\Http\Controllers\HmsCouponController::class, 'edit'], ['coupon' => $row->id]) . '">'
+                    $html = '<a type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-primary btn-modal-coupon" href="' . action([\Modules\Hms\Http\Controllers\HmsCouponController::class, 'edit'], ['coupon' => $row->id]) . '">'
                         . __('hms::lang.edit_coupon') . '</a>';
                     $html .= ' <a href="' . route('delete_coupon', $row->id) . '"
                     class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-error delete_coupon_confirmation">' . __('messages.delete') . '</a>';

@@ -3,16 +3,28 @@
 @section('content')
     @include('hms::layouts.nav')
     <!-- Main content -->
-    <section class="content">
+    <section class="content no-print">
     <div class="row">
        <div class="col-md-8">
         <div class="box box-solid">
             <div class="box-header">
                 <h3 class="box-title">@lang('hms::lang.booking') - {{ $transaction->ref_no }}</h3>
-                <a class="tw-dw-btn tw-dw-btn-warning tw-text-white tw-dw-btn-sm pull-right" href="{{ action([\Modules\Hms\Http\Controllers\HmsBookingController::class, 'print'], [$transaction->id]) }}" target="_blank">
-                    <i class="fa fa-print"></i>
-                    @lang('hms::lang.print_format_1')
-                </a>
+                <div class="pull-right">
+                    @can('hms.edit_booking')
+                    <a class="tw-dw-btn tw-dw-btn-primary tw-text-white tw-dw-btn-sm" href="{{ action([\Modules\Hms\Http\Controllers\HmsBookingController::class, 'edit'], ['booking' => $transaction->id]) }}">
+                        <i class="fa fa-edit"></i>
+                        @lang('hms::lang.edit_booking')
+                    </a>
+                    @endcan
+                    <a class="tw-dw-btn tw-dw-btn-warning tw-text-white tw-dw-btn-sm" href="{{ action([\Modules\Hms\Http\Controllers\HmsBookingController::class, 'print'], [$transaction->id]) }}" target="_blank">
+                        <i class="fa fa-print"></i>
+                        @lang('hms::lang.print_format_1')
+                    </a>
+                    <a class="tw-dw-btn tw-dw-btn-info tw-text-white tw-dw-btn-sm print-hms-receipt" href="{{ action([\Modules\Hms\Http\Controllers\HmsBookingController::class, 'printReceipt'], [$transaction->id]) }}">
+                        <i class="fa fa-receipt"></i>
+                        @lang('hms::lang.print_80mm_receipt')
+                    </a>
+                </div>
             </div>
             <div class="box-body">   
                 {{-- <div class="col-md-6">
@@ -62,17 +74,17 @@
                     @if($transaction->status == 'confirmed')
                         <div class="form-group">
                             {!! Form::label('status', __('hms::lang.status') . ':') !!}
-                            <h6 class="bg-green badge">{{ucfirst($transaction->status) }}</h6>
+                            <h6 class="bg-green badge">{{ __('hms::lang.confirmed') }}</h6>
                         </div>
                     @elseif($transaction->status == 'pending')
                         <div class="form-group">
                             {!! Form::label('status', __('hms::lang.status') . ':') !!}
-                            <h6 class="bg-yellow badge">{{ucfirst($transaction->status) }}</h6>
+                            <h6 class="bg-yellow badge">{{ __('hms::lang.pending') }}</h6>
                         </div>
                     @elseif($transaction->status == 'cancelled')
                         <div class="form-group">
                             {!! Form::label('status', __('hms::lang.status') . ':') !!}
-                            <h6 class="bg-red badge">{{ucfirst($transaction->status) }}</h6>
+                            <h6 class="bg-red badge">{{ __('hms::lang.cancelled') }}</h6>
                         </div>
                     @endif
                 </div>
@@ -93,7 +105,10 @@
                         {!! Form::label('departure_date', __('hms::lang.departure_date') . ':') !!}
                         {{ @format_date($transaction->hms_booking_departure_date_time) }}
                     </div>
-                    <div class="days_count"></div>
+                    <div class="form-group">
+                        {!! Form::label('nights', __('hms::lang.nights') . ':') !!}
+                        <strong>{{ $no_of_nights }} {{ $no_of_nights == 1 ? __('hms::lang.night') : __('hms::lang.nights') }}</strong>
+                    </div>
                 </div>
                 <div class="col-md-6">
                     <div class="form-group">
@@ -122,10 +137,69 @@
                 </div>
                 <div>
                     <h3 class="col-md-12">
+                        @lang('hms::lang.trip_information')
+                    </h3>
+                </div>
+                
+                <!-- Trip Details Section -->
+                <div class="col-md-12">
+                    <div class="row">
+                        @if(!empty($transaction->hms_reason_for_trip))
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {!! Form::label('reason_for_trip', __('hms::lang.reason_for_trip') . ':') !!}
+                                <p>{{ $transaction->hms_reason_for_trip }}</p>
+                            </div>
+                        </div>
+                        @endif
+
+                        @if(!empty($transaction->hms_means_of_transport))
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {!! Form::label('means_of_transport', __('hms::lang.means_of_transport') . ':') !!}
+                                <p>{{ ucfirst(str_replace('_', ' ', $transaction->hms_means_of_transport)) }}</p>
+                            </div>
+                        </div>
+                        @endif
+
+                        @if(!empty($transaction->hms_vehicle_registration_number))
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {!! Form::label('vehicle_registration_number', __('hms::lang.vehicle_registration_number') . ':') !!}
+                                <p>{{ $transaction->hms_vehicle_registration_number }}</p>
+                            </div>
+                        </div>
+                        @endif
+
+                        @if(!empty($transaction->hms_place_of_origin))
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {!! Form::label('place_of_origin', __('hms::lang.place_of_origin') . ':') !!}
+                                <p>{{ $transaction->hms_place_of_origin }}</p>
+                            </div>
+                        </div>
+                        @endif
+
+                        @if(!empty($transaction->hms_final_destination))
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {!! Form::label('final_destination', __('hms::lang.final_destination') . ':') !!}
+                                <p>{{ $transaction->hms_final_destination }}</p>
+                            </div>
+                        </div>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="col-md-12">
+                    <hr>
+                </div>
+                <div>
+                    <h3 class="col-md-12">
                         @lang('hms::lang.rooms_and_extras')
                     </h3>
                 </div>
-                <div class="col-md-8 booking_add_room">
+                <div class="col-md-12 booking_add_room">
                     <table class="table table-bordered">
                         <thead>
                             <tr class="bg-light-green">
@@ -133,6 +207,7 @@
                                 <th>@lang('hms::lang.room_no')</th>
                                 <th>@lang('hms::lang.no_of_adult')</th>
                                 <th>@lang('hms::lang.no_of_child')</th>
+                                <th>@lang('hms::lang.price_per_night')</th>
                                 <th>@lang('hms::lang.price')</th>
                             </tr>
                         </thead>
@@ -153,6 +228,9 @@
                                         {{ $room->childrens }}
                                     </td>
                                     <td class="price-td">
+                                        @format_currency($room->price)
+                                    </td>
+                                    <td class="price-td">
                                         @format_currency($room->total_price)
                                     </td>
                                 </tr>
@@ -160,7 +238,7 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-12">
                     <table class="table table-bordered">
                         <thead>
                             <tr>
@@ -195,7 +273,7 @@
                                     <div class="col-md-2 card">
                                         <div class="position-relative" style="height: 150px;">
                                             @if(Str::endsWith(strtolower($media->file_name), '.pdf'))
-                                                <a href="{{ $media->display_url }}" target="_blank" title="View PDF" style="height: 50%; display: flex; : center;">
+                                                <a href="{{ $media->display_url }}" target="_blank" title="View PDF" style="height: 50%; display: flex; align-items: center; justify-content: center;">
                                                     <i class="fas fa-file-pdf fa-6x text-danger"></i>
                                                 </a>
                                             @else
@@ -224,7 +302,7 @@
                                     <div class="col-md-2 card">
                                         <div class="position-relative" style="height: 150px;">
                                             @if(Str::endsWith(strtolower($media->file_name), '.pdf'))
-                                            <a href="{{ $media->display_url }}" target="_blank" title="View PDF" style="height: 50%; width:100%; display: flex; : center;">
+                                            <a href="{{ $media->display_url }}" target="_blank" title="View PDF" style="height: 50%; width:100%; display: flex; align-items: center; justify-content: center;">
                                                     <i class="fas fa-file-pdf fa-6x text-danger"></i>
                                                 </a>
                                             @else
@@ -253,7 +331,7 @@
                                     <div class="col-md-2 card">
                                         <div class="position-relative" style="height: 150px;">
                                             @if(Str::endsWith(strtolower($media->file_name), '.pdf'))
-                                            <a href="{{ $media->display_url }}" target="_blank" title="View PDF" style="height: 50%; display: flex; : center;">
+                                            <a href="{{ $media->display_url }}" target="_blank" title="View PDF" style="height: 50%; display: flex; align-items: center; justify-content: center;">
                                                     <i class="fas fa-file-pdf fa-6x text-danger"></i>
                                                 </a>
                                             @else
@@ -283,7 +361,15 @@
                 <div class="panel-heading">
                     <h3 class="panel-title">
                      @lang('hms::lang.status')
-                    <span class="pull-right status_value">{{ $transaction->status }}</span>
+                    <div class="pull-right status_value">
+                        @if($transaction->status == 'confirmed')
+                            <h6 class="bg-green badge">{{ __('hms::lang.confirmed') }}</h6>
+                        @elseif($transaction->status == 'pending')
+                            <h6 class="bg-yellow badge">{{ __('hms::lang.pending') }}</h6>
+                        @elseif($transaction->status == 'cancelled')
+                            <h6 class="bg-red badge">{{ __('hms::lang.cancelled') }}</h6>
+                        @endif
+                    </div>
                     </h3>
                 </div>
                 <div class="panel-body">
@@ -303,32 +389,64 @@
                             <strong class="extra_price"><span class="display_currency" data-currency_symbol="true"> {{ $transaction->extra_price }} </span></strong>
                         </div>
                     </div>
+                    @if($transaction->tax_amount > 0)
                     <div class="row">
-                    @php
-                        $discount_percent_disable  = 0;
-
-                        if(!empty($transaction->hms_coupon_id)){
-                            $discount_percent_disable = 1;
-                        }
-
-                    @endphp
-                    @if($discount_percent_disable == 0 && $transaction->discount_amount > 0)
                         <div class="col-xs-6">
-                            <strong>@lang('hms::lang.discount'):</strong> ( {{ number_format($transaction->discount_amount, 2)  }} % )
+                            <strong>@lang('sale.tax'):</strong>
+                            @if($transaction->tax)
+                                <span class="text-muted">({{ $transaction->tax->name }})</span>
+                            @endif
                         </div>
                         <div class="col-xs-6 text-right">
-                        <strong class="total_discount"> <span class="display_currency" data-currency_symbol="true"> {{ $transaction->discount_amount * ( $transaction->extra_price + $transaction->room_price ) / 100 }} </span></strong>
+                            <strong><span class="display_currency" data-currency_symbol="true">{{ $transaction->tax_amount }}</span></strong>
+                        </div>
+                    </div>
+                    @endif
+                    <div class="row">
+                    @php
+                        // Determine discount type and calculate actual discount amount
+                        $discount_type = $transaction->discount_type;
+                        $discount_display_value = 0;
+                        
+                        // If coupon is applied, use discount_amount directly
+                        if (!empty($transaction->hms_coupon_id)) {
+                            $discount_display_value = $transaction->discount_amount;
+                        } else {
+                            if ($transaction->discount_type == 'percentage') {
+                                $discount_type = 'percentage';
+                                $discount_display_value = ($transaction->discount_amount / 100) * $transaction->total_before_tax;
+                            } else {
+                                $discount_type = 'fixed';
+                                $discount_display_value = $transaction->discount_amount;
+                            }
+                        }
+                    @endphp
+                    @if ($discount_display_value > 0)
+                        <div class="col-xs-6">
+                            @if (!empty($transaction->hms_coupon_id))
+                                <strong>@lang('hms::lang.discount'):</strong>
+                                <span class="text-muted">({{ $transaction->coupon_code }})</span>
+                            @elseif ($discount_type == 'percentage')
+                                <strong>@lang('hms::lang.discount'):</strong> 
+                                <span class="discount_percentage"> ( {{ @number_format($transaction->discount_amount, 2) }} ) % </span>
+                            @else
+                                <strong>@lang('hms::lang.discount'):</strong>
+                            @endif
+                        </div>
+                        <div class="col-xs-6 text-right">
+                            <strong class="total_discount"> <span class="display_currency" data-currency_symbol="true"> {{ $discount_display_value }} </span></strong>
+                        </div>
                     @else
-                    <div class="col-xs-6">
+                        <div class="col-xs-6">
                             <strong>@lang('hms::lang.discount'):</strong>
                         </div>
                         <div class="col-xs-6 text-right">
-                        <strong class="total_discount"> <span class="display_currency" data-currency_symbol="true"> {{ $transaction->discount_amount }} </span></strong>
-                    @endif
+                            <strong class="total_discount"> <span class="display_currency" data-currency_symbol="true"> {{ $discount_display_value }} </span></strong>
                         </div>
+                    @endif
                     </div>
-                    <div class="row">
                     <hr>
+                    <div class="row">
                         <div class="col-xs-6">
                             <strong>@lang('hms::lang.total'):</strong>
                         </div>
@@ -338,7 +456,85 @@
                     </div>
                 </div>
             </div>
-            @if (!empty($transaction->coupon_code))
+            
+            <!-- Payment Information Section -->
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title">
+                        @lang('sale.payment_info')
+                    </h3>
+                </div>
+                <div class="panel-body">
+                    <!-- Payment Summary -->
+                    <div class="row">
+                        <div class="col-xs-6">
+                            <strong>@lang('sale.total_amount'):</strong>
+                        </div>
+                        <div class="col-xs-6 text-right">
+                            <strong><span class="display_currency" data-currency_symbol="true">{{ $transaction->final_total }}</span></strong>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-xs-6">
+                            <strong>@lang('sale.total_paid'):</strong>
+                        </div>
+                        <div class="col-xs-6 text-right">
+                            <strong><span class="display_currency" data-currency_symbol="true">{{ $transaction->payment_lines->sum('amount') }}</span></strong>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-xs-6">
+                            <strong>@lang('lang_v1.due'):</strong>
+                        </div>
+                        <div class="col-xs-6 text-right">
+                            <strong><span class="display_currency" data-currency_symbol="true">{{ $transaction->final_total - $transaction->payment_lines->sum('amount') }}</span></strong>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-xs-6">
+                            <strong>@lang('sale.payment_status'):</strong>
+                        </div>
+                        <div class="col-xs-6 text-right">
+                            <span class="label @payment_status($transaction->payment_status)">{{ __('lang_v1.' . $transaction->payment_status) }}</span>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Payment Details -->
+                    @if(!empty($transaction->payment_lines) && count($transaction->payment_lines) > 0)
+                        <h5><strong>@lang('lang_v1.payment_details')</strong></h5>
+                        <div class="table-responsive">
+                            <table class="table table-condensed table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>@lang('messages.date')</th>
+                                        <th>@lang('sale.payment_mode')</th>
+                                        <th>@lang('sale.amount')</th>
+                                        <th>@lang('purchase.payment_note')</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($transaction->payment_lines as $payment_line)
+                                        @if($payment_line['is_return'] != 1)
+                                            <tr>
+                                                <td>{{ @format_datetime($payment_line['paid_on']) }}</td>
+                                                <td>{{ ucfirst($payment_line['method']) }}</td>
+                                                <td><span class="display_currency" data-currency_symbol="true">{{ $payment_line['amount'] }}</span></td>
+                                                <td>{{ $payment_line['note'] ?? '-' }}</td>
+                                            </tr>
+                                        @endif
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @else
+                        <p class="text-muted">@lang('sale.no_payments_found')</p>
+                    @endif
+                </div>
+            </div>
+            
+            @if (!empty($transaction->hms_coupon_id))
             <div class="panel panel-default">
                 <div class="panel-heading">
                     <h3 class="panel-title">
@@ -361,5 +557,45 @@
     </div>
     </section>
     <!-- /.content -->
+@endsection
+
+@section('javascript')
+<script type="text/javascript">
+    $(document).ready(function() {
+        // Handle HMS 80mm receipt printing via AJAX
+        $(document).on('click', '.print-hms-receipt', function(e) {
+            e.preventDefault();
+            var href = $(this).attr('href');
+            
+            $.ajax({
+                method: 'GET',
+                url: href,
+                dataType: 'json',
+                success: function(result) {
+                    if (result.success == 1 && result.receipt.html_content != '') {
+                        $('#receipt_section').html(result.receipt.html_content);
+                        __currency_convert_recursively($('#receipt_section'));
+                        
+                        var title = document.title;
+                        if (typeof result.receipt.print_title != 'undefined') {
+                            document.title = result.receipt.print_title;
+                        }
+                        
+                        __print_receipt('receipt_section');
+                        
+                        setTimeout(function() {
+                            document.title = title;
+                        }, 1200);
+                    } else {
+                        toastr.error(result.msg);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    toastr.error('Error printing receipt: ' + error);
+                }
+            });
+        });
+    });
+</script>
 @endsection
 

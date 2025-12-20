@@ -41,6 +41,7 @@ Route::middleware('web', 'auth', 'language', 'AdminSidebarMenu')->prefix('hms')-
 
     Route::get('/get-room-detail', [Modules\Hms\Http\Controllers\HmsBookingController::class, 'get_room_detail'])->name('get_room_detail');
     Route::get('/print/{id}', [Modules\Hms\Http\Controllers\HmsBookingController::class, 'print'])->name('print');
+    Route::get('/print-receipt/{id}', [Modules\Hms\Http\Controllers\HmsBookingController::class, 'printReceipt'])->name('print_receipt');
 
     // coupons code
     Route::resource('/coupons', Modules\Hms\Http\Controllers\HmsCouponController::class);

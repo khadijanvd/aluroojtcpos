@@ -2,7 +2,7 @@
     <tr>
 @endif
         <input type="hidden" value="{{ $data['total_price'] }}" name="rooms[{{ $currentIndex }}][total_price]">
-        {{-- <input type="hidden" value="{{ $data['price'] }}" name="rooms[{{ $currentIndex }}][price]"> --}}
+        <input type="hidden" value="{{ $data['price'] }}" name="rooms[{{ $currentIndex }}][price]">
         <input type="hidden" value="{{ $type->id }}" name="rooms[{{ $currentIndex }}][type_id]">
         <input type="hidden" class="room-id-input" value="{{ $room->id }}" name="rooms[{{ $currentIndex }}][room_id]">
         <input type="hidden" value="{{ $data['no_of_adult'] }}" name="rooms[{{ $currentIndex }}][no_of_adult]">
@@ -19,9 +19,6 @@
     </td>
     <td>
         {{ $data['no_of_child'] }}
-    </td>
-    <td>
-        {!! Form::text("rooms[$currentIndex][price]", @num_format($data['price']), ['class' => 'form-control input_number room_price']); !!}
     </td>
     <td class="price-td display_currency" data-currency_symbol="true">
         {{ $data['total_price'] }}

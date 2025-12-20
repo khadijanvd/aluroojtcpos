@@ -7,8 +7,10 @@ use App\Business;
 use App\Contact;
 use App\CustomerGroup;
 use App\NotificationTemplate;
+use App\TaxRate;
 use App\Transaction;
 use App\Media;
+use App\User;
 use App\Utils\BusinessUtil;
 use App\Utils\ContactUtil;
 use App\Utils\ModuleUtil;
@@ -30,6 +32,7 @@ use Modules\Hms\Entities\HmsRoomTypePricing;
 use Modules\Hms\Entities\HmsTransactionClass;
 use Modules\Hms\Notifications\CustomerNotification;
 use Notification;
+use Illuminate\Support\Facades\Log;
 use Yajra\DataTables\Facades\DataTables;
 
 class HmsBookingController extends Controller
@@ -38,6 +41,7 @@ class HmsBookingController extends Controller
     protected $notificationUtil;
     protected $contactUtil;
     protected $transactionUtil;
+    protected $moduleUtil;
     protected $dummyPaymentLine;
     protected $productUtil;
     protected $businessUtil;
@@ -76,8 +80,9 @@ class HmsBookingController extends Controller
             $booking = HmsTransactionClass::where('transactions.business_id', $business_id)
                 ->with(['payment_lines', 'media'])
                 ->leftjoin('contacts as c', 'transactions.contact_id', '=', 'c.id')
+                ->leftjoin('users as u', 'transactions.created_by', '=', 'u.id')
                 ->where('transactions.type', 'hms_booking')
-                ->select('transactions.*', 'c.name as c_name', DB::raw('(SELECT SUM(IF(TP.is_return = 1,-1*TP.amount,TP.amount)) FROM transaction_payments AS TP WHERE
+                ->select('transactions.*', 'c.name as c_name', DB::raw("CONCAT(COALESCE(u.surname, ''),' ',COALESCE(u.first_name, ''),' ',COALESCE(u.last_name,'')) as user_name"), DB::raw('(SELECT SUM(IF(TP.is_return = 1,-1*TP.amount,TP.amount)) FROM transaction_payments AS TP WHERE
                         TP.transaction_id=transactions.id) as total_paid'));
 
             // filter with contact
@@ -89,6 +94,11 @@ class HmsBookingController extends Controller
                 $booking = $booking->where('transactions.status', $request->status);
             }
 
+            // filter with user
+            if ($request->user_id) {
+                $booking = $booking->where('u.id', $request->user_id);
+            }
+
             // filtter with status
             if (!empty(request()->input('payment_status')) && request()->input('payment_status') != 'overdue') {
                 $booking->where('transactions.payment_status', request()->input('payment_status'));
@@ -97,6 +107,13 @@ class HmsBookingController extends Controller
                     ->whereNotNull('transactions.pay_term_number')
                     ->whereNotNull('transactions.pay_term_type')
                     ->whereRaw("IF(transactions.pay_term_type='days', DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY) < CURDATE(), DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH) < CURDATE())");
+            }
+
+            // filter with date range (using arrival date)
+            if (!empty(request()->input('start_date')) && !empty(request()->input('end_date'))) {
+                $start_date = request()->input('start_date');
+                $end_date = request()->input('end_date');
+                $booking->whereBetween('transactions.hms_booking_arrival_date_time', [$start_date, $end_date]);
             }
 
             return Datatables::of($booking)
@@ -138,17 +155,17 @@ class HmsBookingController extends Controller
                     if ($row->status == 'confirmed') {
 
                         if (!empty($row->check_in) && empty($row->check_out)) {
-                            return '<h6 class="badge bg-green">' . ucfirst($row->status) . '</h6> <br> <h6 class="badge bg-info">' . __('hms::lang.check_in') . ' ' . $this->commonUtil->format_date($row->check_in, true) . '</h6>';
+                            return '<h6 class="badge bg-green">' . __('hms::lang.confirmed') . '</h6> <br> <h6 class="badge bg-info">' . __('hms::lang.check_in') . ' ' . $this->commonUtil->format_date($row->check_in, true) . '</h6>';
                         } else if (!empty($row->check_in) && !empty($row->check_out)) {
-                            return '<h6 class="badge bg-green">' . ucfirst($row->status) . '</h6> <br> <h6 class="badge bg-info">' . __('hms::lang.check_in') . ' ' . $this->commonUtil->format_date($row->check_in, true) . '</h6> <br> <h6 class="badge bg-red">' . __('hms::lang.check_out') . ' ' . $this->commonUtil->format_date($row->check_out, true) . '</h6>';
+                            return '<h6 class="badge bg-green">' . __('hms::lang.confirmed') . '</h6> <br> <h6 class="badge bg-info">' . __('hms::lang.check_in') . ' ' . $this->commonUtil->format_date($row->check_in, true) . '</h6> <br> <h6 class="badge bg-red">' . __('hms::lang.check_out') . ' ' . $this->commonUtil->format_date($row->check_out, true) . '</h6>';
                         }
 
-                        return '<h6 class="badge bg-green">' . ucfirst($row->status) . '</h6>';
+                        return '<h6 class="badge bg-green">' . __('hms::lang.confirmed') . '</h6>';
 
                     } elseif ($row->status == 'pending') {
-                        return '<h6 class="badge bg-yellow">' . ucfirst($row->status) . '</h6>';
+                        return '<h6 class="badge bg-yellow">' . __('hms::lang.pending') . '</h6>';
                     } elseif ($row->status == 'cancelled') {
-                        return '<h6 class="badge bg-red">' . ucfirst($row->status) . '</h6>';
+                        return '<h6 class="badge bg-red">' . __('hms::lang.cancelled') . '</h6>';
                     }
                 })
                 ->addColumn('payment_methods', function ($row) use ($payment_types) {
@@ -184,12 +201,13 @@ class HmsBookingController extends Controller
         }
 
         $customers = Contact::customersDropdown($business_id, false);
+        $users = User::forDropdown($business_id, false, false, false);
         $status = [
             'pending' => __('hms::lang.pending'),
             'confirmed' => __('hms::lang.confirmed'),
             'cancelled' => __('hms::lang.cancelled'),
         ];
-        return view('hms::bookings.index', compact('customers', 'status'));
+        return view('hms::bookings.index', compact('customers', 'users', 'status'));
     }
 
     /**
@@ -248,8 +266,10 @@ class HmsBookingController extends Controller
 
         $busines = Business::findOrFail($business_id);
 
+        // Get tax rates for the business
+        $taxes = TaxRate::forBusinessDropdown($business_id, true, true);
 
-        return view('hms::bookings.create', compact('status', 'extras', 'walk_in_customer', 'types', 'customer_groups', 'payment_line', 'payment_types', 'pos_settings', 'change_return', 'accounts', 'busines'));
+        return view('hms::bookings.create', compact('status', 'extras', 'walk_in_customer', 'types', 'customer_groups', 'payment_line', 'payment_types', 'pos_settings', 'change_return', 'accounts', 'busines', 'taxes'));
     }
 
     /**
@@ -296,10 +316,11 @@ class HmsBookingController extends Controller
             $transaction->contact_id = $request->contact_id;
             $transaction->created_by = auth()->user()->id;
             $transaction->ref_no = $ref_no;
-            $transaction->total_before_tax = (is_null($request->total_booking_amount) ? 0 : $request->total_booking_amount) + (is_null($request->total_discount) ? 0 : $request->total_discount);
+            // Store values calculated in JavaScript
+            $transaction->total_before_tax = (is_null($request->total_before_tax) ? 0 : $request->total_before_tax);
             $transaction->final_total = is_null($request->total_booking_amount) ? 0 : $request->total_booking_amount;
-
-            $transaction->tax_amount = is_null($request->total_discount) ? 0 : $request->total_discount;
+            $transaction->tax_id = $request->tax_rate_id;
+            $transaction->tax_amount = is_null($request->tax_calculation_amount) ? 0 : $request->tax_calculation_amount;
 
             $transaction->discount_amount = is_null($request->total_discount) ? 0 : $request->total_discount;
 
@@ -308,6 +329,14 @@ class HmsBookingController extends Controller
 
             $transaction->hms_booking_arrival_date_time = $arrival_date_time;
             $transaction->hms_booking_departure_date_time = $departure_date_time;
+            
+            // Add new trip fields
+            $transaction->hms_reason_for_trip = $request->hms_reason_for_trip;
+            $transaction->hms_means_of_transport = $request->hms_means_of_transport;
+            $transaction->hms_vehicle_registration_number = $request->hms_vehicle_registration_number;
+            $transaction->hms_place_of_origin = $request->hms_place_of_origin;
+            $transaction->hms_final_destination = $request->hms_final_destination;
+            
             $transaction->save();
 
 
@@ -426,7 +455,7 @@ class HmsBookingController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         $transaction = HmsTransactionClass::where('transactions.business_id', $business_id)
-            ->with(['contact', 'media'])
+            ->with(['contact', 'media', 'tax'])
             ->leftJoin('hms_booking_lines as hbl', 'transactions.id', '=', 'hbl.transaction_id')
             ->leftJoin('hms_booking_extras as hbe', 'transactions.id', '=', 'hbe.transaction_id')
             ->leftJoin('hms_coupons as coupons', 'transactions.hms_coupon_id', '=', 'coupons.id')
@@ -440,6 +469,9 @@ class HmsBookingController extends Controller
             ->groupBy('transactions.id') // Group by transaction ID
             ->findOrFail($id);
 
+        // Calculate number of nights
+        $no_of_nights = $this->countDaysBetweenDates($transaction->hms_booking_arrival_date_time, $transaction->hms_booking_departure_date_time);
+
         $extras_id = HmsBookingExtra::where('transaction_id', $id)->pluck('hms_extra_id')->toArray();
 
         $booking_rooms = HmsBookingLine::where('transaction_id', $id)
@@ -451,7 +483,7 @@ class HmsBookingController extends Controller
 
         $busines = Business::findOrFail($business_id);
 
-        return view('hms::bookings.show', compact('extras', 'transaction', 'extras_id', 'booking_rooms', 'busines'));
+        return view('hms::bookings.show', compact('extras', 'transaction', 'extras_id', 'booking_rooms', 'busines', 'no_of_nights'));
 
     }
 
@@ -534,8 +566,10 @@ class HmsBookingController extends Controller
 
         $busines = Business::findOrFail($business_id);
 
+        // Get tax rates for the business
+        $taxes = TaxRate::forBusinessDropdown($business_id, true, true);
 
-        return view('hms::bookings.edit', compact('status', 'extras', 'transaction', 'extras_id', 'booking_rooms', 'types', 'customer_groups', 'customer_due', 'payment_types', 'pos_settings', 'payment_lines', 'change_return', 'accounts', 'busines'));
+        return view('hms::bookings.edit', compact('status', 'extras', 'transaction', 'extras_id', 'booking_rooms', 'types', 'customer_groups', 'customer_due', 'payment_types', 'pos_settings', 'payment_lines', 'change_return', 'accounts', 'busines', 'taxes'));
     }
 
     /**
@@ -570,11 +604,11 @@ class HmsBookingController extends Controller
             $transaction->status = $request->status;
             $transaction->contact_id = $request->contact_id;
 
-            $transaction->total_before_tax = (is_null($request->total_booking_amount) ? 0 : $request->total_booking_amount) + (is_null($request->total_discount) ? 0 : $request->total_discount);
-
-            $transaction->tax_amount = is_null($request->total_discount) ? 0 : $request->total_discount;
-
+            // Store values calculated in JavaScript
+            $transaction->total_before_tax = (is_null($request->total_before_tax) ? 0 : $request->total_before_tax);
             $transaction->final_total = is_null($request->total_booking_amount) ? 0 : $request->total_booking_amount;
+            $transaction->tax_id = $request->tax_rate_id;
+            $transaction->tax_amount = is_null($request->tax_calculation_amount) ? 0 : $request->tax_calculation_amount;
 
             $transaction->discount_amount = is_null($request->total_discount) ? 0 : $request->total_discount;
             $transaction->hms_coupon_id = $request->coupon_id;
@@ -582,6 +616,14 @@ class HmsBookingController extends Controller
 
             $transaction->hms_booking_arrival_date_time = $arrival_date_time;
             $transaction->hms_booking_departure_date_time = $departure_date_time;
+            
+            // Add new trip fields
+            $transaction->hms_reason_for_trip = $request->hms_reason_for_trip;
+            $transaction->hms_means_of_transport = $request->hms_means_of_transport;
+            $transaction->hms_vehicle_registration_number = $request->hms_vehicle_registration_number;
+            $transaction->hms_place_of_origin = $request->hms_place_of_origin;
+            $transaction->hms_final_destination = $request->hms_final_destination;
+            
             $transaction->update();
 
             Media::uploadMedia($transaction->business_id, $transaction, $request, 'id_proof_1', false, 'id_proof_1');
@@ -995,13 +1037,12 @@ class HmsBookingController extends Controller
 
     public function print($id)
     {
-
         $business_id = request()->session()->get('user.business_id');
 
         $business = Business::find($business_id);
 
         $transaction = Transaction::where('transactions.business_id', $business_id)
-            ->with(['contact'])
+            ->with(['contact', 'tax', 'payment_lines'])
             ->leftJoin('hms_booking_lines as hbl', 'transactions.id', '=', 'hbl.transaction_id')
             ->leftJoin('hms_booking_extras as hbe', 'transactions.id', '=', 'hbe.transaction_id')
             ->leftJoin('hms_coupons as coupons', 'transactions.hms_coupon_id', '=', 'coupons.id')
@@ -1025,7 +1066,13 @@ class HmsBookingController extends Controller
 
         $extras = HmsExtra::where('business_id', $business_id)->get();
 
-        $html = view('hms::bookings.print_pdf')->with(compact('business', 'transaction', 'booking_rooms', 'extras_id', 'extras'))->render();
+        // Get payment types for display
+        $payment_types = $this->transactionUtil->payment_types(null, true, $business_id);
+
+        // Calculate number of nights
+        $no_of_nights = $this->countDaysBetweenDates($transaction->hms_booking_arrival_date_time, $transaction->hms_booking_departure_date_time);
+
+        $html = view('hms::bookings.print_pdf')->with(compact('business', 'transaction', 'booking_rooms', 'extras_id', 'extras', 'no_of_nights', 'payment_types'))->render();
         $mpdf = new \Mpdf\Mpdf(['tempDir' => public_path('uploads/temp'),
             'mode' => 'utf-8',
             'autoScriptToLang' => true,
@@ -1039,6 +1086,71 @@ class HmsBookingController extends Controller
         $mpdf->SetTitle(__('hms::lang.booking') . ' |' . $transaction->ref_no);
         $mpdf->WriteHTML($html);
         $mpdf->Output('booking.pdf', 'I');
+    }
+
+    /**
+     * Print 80mm receipt for HMS booking
+     */
+    public function printReceipt($id)
+    {
+        if (request()->ajax()) {
+            try {
+                $output = ['success' => 0, 'msg' => trans('messages.something_went_wrong')];
+
+                $business_id = request()->session()->get('user.business_id');
+
+                $business = Business::find($business_id);
+
+                $transaction = Transaction::where('transactions.business_id', $business_id)
+                    ->with(['contact', 'tax', 'payment_lines'])
+                    ->leftJoin('hms_booking_lines as hbl', 'transactions.id', '=', 'hbl.transaction_id')
+                    ->leftJoin('hms_booking_extras as hbe', 'transactions.id', '=', 'hbe.transaction_id')
+                    ->leftJoin('hms_coupons as coupons', 'transactions.hms_coupon_id', '=', 'coupons.id')
+                    ->where('transactions.type', 'hms_booking')
+                    ->select(
+                        'transactions.*',
+                        DB::raw('(SELECT SUM(total_price) FROM hms_booking_lines WHERE transaction_id = transactions.id) as room_price'),
+                        DB::raw('(SELECT SUM(price) FROM hms_booking_extras WHERE transaction_id = transactions.id) as extra_price'),
+                        'coupons.coupon_code', DB::raw('(SELECT SUM(IF(TP.is_return = 1,-1*TP.amount,TP.amount)) FROM transaction_payments AS TP WHERE
+                    TP.transaction_id=transactions.id) as total_paid')
+                    )
+                    ->groupBy('transactions.id') // Group by transaction ID
+                    ->findOrFail($id);
+
+                $booking_rooms = HmsBookingLine::where('transaction_id', $id)
+                    ->leftjoin('hms_rooms as room', 'room.id', '=', 'hms_booking_lines.hms_room_id')
+                    ->leftjoin('hms_room_types as type', 'type.id', '=', 'hms_booking_lines.hms_room_type_id')
+                    ->get();
+
+                $extras_id = HmsBookingExtra::where('transaction_id', $id)->pluck('hms_extra_id')->toArray();
+
+                $extras = HmsExtra::where('business_id', $business_id)->get();
+
+                // Get payment types for display
+                $payment_types = $this->transactionUtil->payment_types(null, true, $business_id);
+
+                // Calculate number of nights
+                $no_of_nights = $this->countDaysBetweenDates($transaction->hms_booking_arrival_date_time, $transaction->hms_booking_departure_date_time);
+
+                // Generate HTML content
+                $html_content = view('hms::bookings.receipt_80mm', compact('business', 'transaction', 'booking_rooms', 'extras_id', 'extras', 'no_of_nights', 'payment_types'))->render();
+
+                $receipt = [
+                    'is_enabled' => true,
+                    'html_content' => $html_content,
+                    'print_title' => __('hms::lang.booking') . ' | ' . $transaction->ref_no
+                ];
+
+                $output = ['success' => 1, 'receipt' => $receipt];
+
+            } catch (\Exception $e) {
+                \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
+
+                $output = ['success' => 0, 'msg' => trans('messages.something_went_wrong')];
+            }
+
+            return response()->json($output);
+        } 
     }
 
     public function get_check_in_out($id)

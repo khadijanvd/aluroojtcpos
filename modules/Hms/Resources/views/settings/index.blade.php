@@ -210,7 +210,7 @@
                                         ]) !!}
                                     </div>
                                 </div>
-                                <div class="col-md-6">
+                                <div class="col-md-12">
                                     <div class="form-group">
                                         {!! Form::label('address', __('hms::lang.address')) !!}
                                         {!! Form::textarea('address', $settings->booking_pdf->address ?? null, [
@@ -218,6 +218,17 @@
                                             'id' => 'address',
                                             'rows' => '4',
                                             'placeholder' => __('hms::lang.address'),
+                                        ]) !!}
+                                    </div>
+                                </div>
+                                <div class="col-md-12">
+                                    <div class="form-group">
+                                        {!! Form::label('text_after_table', __('hms::lang.text_after_table')) !!}
+                                        {!! Form::textarea('text_after_table', $settings->booking_pdf->text_after_table ?? null, [
+                                            'class' => 'form-control',
+                                            'id' => 'text_after_table',
+                                            'rows' => '4',
+                                            'placeholder' => __('hms::lang.text_after_table'),
                                         ]) !!}
                                     </div>
                                 </div>
@@ -255,6 +266,9 @@
         });
         tinymce.init({
             selector: 'textarea#footer_text',
+        });
+        tinymce.init({
+            selector: 'textarea#text_after_table',
         });
     </script>
 @endsection

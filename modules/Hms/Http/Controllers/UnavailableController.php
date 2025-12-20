@@ -66,7 +66,7 @@ class UnavailableController extends Controller
                     return $html;
                 })
                 ->editColumn('date_from', '{{@format_date($date_from)}}')
-                ->editColumn('date_to', '{{@format_date($date_from)}}')
+                ->editColumn('date_to', '{{@format_date($date_to)}}')
 
                 ->rawColumns(['created_at', 'action', 'room_number', 'date_from', 'date_to'])
                 ->make(true);

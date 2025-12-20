@@ -49,17 +49,17 @@
                                 @if($transaction->status == 'confirmed')
                                     <div class="form-group">
                                         {!! Form::label('status', __('hms::lang.status') . ':') !!}
-                                        <h6 class="bg-green badge">{{ucfirst($transaction->status) }}</h6>
+                                        <h6 class="bg-green badge">{{ __('hms::lang.confirmed') }}</h6>
                                     </div>
                                 @elseif($transaction->status == 'pending')
                                     <div class="form-group">
                                         {!! Form::label('status', __('hms::lang.status') . ':') !!}
-                                        <h6 class="bg-yellow badge">{{ucfirst($transaction->status) }}</h6>
+                                        <h6 class="bg-yellow badge">{{ __('hms::lang.pending') }}</h6>
                                     </div>
                                 @elseif($transaction->status == 'cancelled')
                                     <div class="form-group">
                                         {!! Form::label('status', __('hms::lang.status') . ':') !!}
-                                        <h6 class="bg-red badge">{{ucfirst($transaction->status) }}</h6>
+                                        <h6 class="bg-red badge">{{ __('hms::lang.cancelled') }}</h6>
                                     </div>
                                 @endif
                             </div>
